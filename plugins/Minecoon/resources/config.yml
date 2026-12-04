@@ -1,0 +1,23 @@
+# Minecoon 설정 / Minecoon settings
+# 모든 값은 환경 변수로도 덮어쓸 수 있습니다(config-reader). 예: MINECOON_AUTOSAVEINTERVAL=600
+# Every value can also be overridden by an environment variable (config-reader), e.g. MINECOON_AUTOSAVEINTERVAL=600
+
+# 열린 섬을 자동 저장하는 간격(초) / Interval in seconds between autosaves of the open islands
+autosave-interval: 300
+
+# libdb 데이터베이스 설정 / libdb database settings
+# https://github.com/presentkim-pm/libdb/blob/main/docs/configuration.md
+database:
+  # "sqlite" 또는 "mysql" / "sqlite" or "mysql"
+  type: sqlite
+  sqlite:
+    # 플러그인 데이터 폴더 기준 / relative to the plugin data folder
+    file: data.sqlite
+  mysql:
+    host: 127.0.0.1
+    port: 3306
+    username: root
+    password: ""
+    schema: minecoon
+  # MySQL 전용: 연결 수 / MySQL only: number of connections
+  worker-limit: 2

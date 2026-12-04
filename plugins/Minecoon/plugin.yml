@@ -1,0 +1,10 @@
+---
+name: Minecoon
+main: kim\present\minecoon\Main
+src-namespace-prefix: kim\present\minecoon
+version: "0.0.1"
+api: [ 5.0.0 ]
+author: PresentKim
+description: Incremental tycoon core of the Minecoon server pack
+website: https://github.com/presentkim-pm/server-Minecoon
+...
