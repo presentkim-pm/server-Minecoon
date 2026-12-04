@@ -30,8 +30,12 @@ final class Migrations{
     private function __construct(){}
 
     /** @return array<int, Closure(Transaction) : Generator<mixed, mixed, mixed, mixed>> version => step */
-    public static function steps() : array{
-        // M0 has no tables yet. M1 adds the island tables of the design doc (islands, island_members, wallets, ...).
-        return [];
+    public static function steps(Tables $tables) : array{
+        return [
+            // M1: islands (saves) and what belongs to them. CREATE TABLE IF NOT EXISTS, safe to run twice
+            1 => static function(Transaction $tx) use ($tables) : Generator{
+                yield from $tx->createMissing($tables->islands, $tables->wallets, $tables->nodes, $tables->facilities);
+            },
+        ];
     }
 }

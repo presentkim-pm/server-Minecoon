@@ -1,0 +1,78 @@
+<?php
+
+/**
+ * @author  PresentKim (debe3721@gmail.com)
+ * @link    https://github.com/presentkim-pm/server-Minecoon
+ * @license https://opensource.org/licenses/MIT MIT License
+ */
+
+declare(strict_types=1);
+
+namespace kim\present\minecoon\island;
+
+use kim\present\minecoon\Main;
+use kim\present\minecoon\world\IslandGenerator;
+use pocketmine\event\block\BlockBreakEvent;
+use pocketmine\event\block\BlockPlaceEvent;
+use pocketmine\event\Listener;
+use pocketmine\event\player\PlayerQuitEvent;
+use pocketmine\math\Vector3;
+use pocketmine\player\Player;
+use pocketmine\world\World;
+use SOFe\AwaitGenerator\Await;
+use Throwable;
+
+final readonly class IslandListener implements Listener{
+    public function __construct(private Main $plugin){}
+
+    /** An island closes when its owner leaves the server. */
+    public function onQuit(PlayerQuitEvent $event) : void{
+        $owner = $event->getPlayer()->getUniqueId()->toString();
+        if($this->plugin->getIslands()->get($owner) === null){
+            return;
+        }
+        Await::f2c(function() use ($owner) : \Generator{
+            try{
+                yield from $this->plugin->getIslands()->close($owner);
+            }catch(Throwable $e){
+                $this->plugin->getLogger()->logException($e);
+            }
+        });
+    }
+
+    /** @priority LOW */
+    public function onBreak(BlockBreakEvent $event) : void{
+        if(!$this->canBuild($event->getPlayer(), $event->getBlock()->getPosition()->getWorld(), $event->getBlock()->getPosition())){
+            $event->cancel();
+        }
+    }
+
+    /** @priority LOW */
+    public function onPlace(BlockPlaceEvent $event) : void{
+        foreach($event->getTransaction()->getBlocks() as [$x, $y, $z, $block]){
+            if(!$this->canBuild($event->getPlayer(), $event->getPlayer()->getWorld(), new Vector3($x, $y, $z))){
+                $event->cancel();
+                return;
+            }
+        }
+    }
+
+    /** Only the owner builds on an island, and only inside the usable area. */
+    private function canBuild(Player $player, World $world, Vector3 $pos) : bool{
+        $opened = $this->plugin->getIslands()->getByWorld($world);
+        if($opened === null){
+            return true; // not an island
+        }
+        if($opened->island->getOwner() !== $player->getUniqueId()->toString()){
+            return false;
+        }
+        $half = IslandGenerator::HALF_SIZE;
+        $x = $pos->getFloorX();
+        $z = $pos->getFloorZ();
+        if($x < -$half || $x >= $half || $z < -$half || $z >= $half){
+            $player->sendTip($this->plugin->translate("island.outside", [], $player));
+            return false;
+        }
+        return true;
+    }
+}

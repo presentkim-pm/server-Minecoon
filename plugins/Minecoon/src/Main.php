@@ -13,20 +13,44 @@ namespace kim\present\minecoon;
 use Generator;
 use InvalidArgumentException;
 use kim\present\configreader\ConfigReader;
+use kim\present\lib\command\completion\CompletionRegistry;
+use kim\present\lib\command\config\CommandConfigData;
+use kim\present\lib\command\config\CommandConfigException;
 use kim\present\libdb\Database;
 use kim\present\libdb\DatabaseException;
 use kim\present\libmultilingual\traits\MultilingualPluginTrait;
 use kim\present\libmultilingual\TranslatorHolder;
+use kim\present\minecoon\command\IslandCommand;
 use kim\present\minecoon\config\Settings;
 use kim\present\minecoon\database\Migrations;
+use kim\present\minecoon\database\Tables;
+use kim\present\minecoon\island\IslandListener;
+use kim\present\minecoon\island\IslandManager;
+use kim\present\minecoon\island\IslandRepository;
+use kim\present\minecoon\world\IslandWorlds;
+use kim\present\phaseworld\instance\InstanceCloseReason;
+use kim\present\phaseworld\PhaseWorld;
 use pocketmine\plugin\PluginBase;
+use pocketmine\scheduler\ClosureTask;
+use pocketmine\world\World;
 use SOFe\AwaitGenerator\Await;
+use Throwable;
 
 final class Main extends PluginBase implements TranslatorHolder{
     use MultilingualPluginTrait;
 
+    /** Name of the PhaseWorld plugin, a dependency in plugin.yml */
+    private const string PHASE_WORLD = "PhaseWorld";
+
     private Settings $settings;
     private Database $database;
+    private IslandManager $islands;
+    private bool $ready = false;
+
+    protected function onLoad() : void{
+        // level.dat of the template names the generator, so it must exist before any island world is opened
+        IslandWorlds::registerGenerator();
+    }
 
     protected function onEnable() : void{
         $this->saveDefaultConfig();
@@ -34,6 +58,19 @@ final class Main extends PluginBase implements TranslatorHolder{
         $this->settings = Settings::load($reader);
         // before Database::create(), so the warnings are logged even if it throws
         $reader->logWarnings($this->getLogger());
+
+        $phaseWorld = $this->getServer()->getPluginManager()->getPlugin(self::PHASE_WORLD);
+        if(!$phaseWorld instanceof PhaseWorld){
+            $this->getLogger()->error($this->translate("plugin.dependency.missing", [self::PHASE_WORLD]));
+            $this->getServer()->getPluginManager()->disablePlugin($this);
+            return;
+        }
+        try{
+            $command = new CommandConfigData(IslandCommand::LABEL, $this->settings->command);
+        }catch(CommandConfigException $e){
+            $this->getLogger()->warning($this->translate("command.config.invalid", [$e->getMessage()]));
+            $command = new CommandConfigData(IslandCommand::LABEL, Settings::DEFAULT_COMMAND);
+        }
 
         try{
             $this->database = Database::create($this, $this->settings->database);
@@ -47,21 +84,81 @@ final class Main extends PluginBase implements TranslatorHolder{
             $this->getLogger()->error($this->translate("database.error", [$e->getMessage()]));
         });
 
-        Await::f2c(function() : Generator{
+        $worlds = new IslandWorlds(
+            $phaseWorld,
+            $this->getServer()->getWorldManager(),
+            $this->settings->islandTemplate,
+            $this->getDataFolder() . "template"
+        );
+        if(!$worlds->prepareTemplate()){
+            $this->getLogger()->error($this->translate("island.template.failed", [$this->settings->islandTemplate]));
+            $this->getServer()->getPluginManager()->disablePlugin($this);
+            return;
+        }
+        $tables = new Tables();
+        $this->islands = new IslandManager($this->getServer(), new IslandRepository($this->database, $tables), $worlds);
+
+        Await::f2c(function() use ($tables, $phaseWorld, $command) : Generator{
             try{
-                $version = yield from $this->database->migrate(Migrations::OWNER, Migrations::steps());
+                $version = yield from $this->database->migrate(Migrations::OWNER, Migrations::steps($tables));
             }catch(DatabaseException $e){
                 $this->getLogger()->error($this->translate("database.migrate.failed", [$e->getMessage()]));
                 $this->getServer()->getPluginManager()->disablePlugin($this);
                 return;
             }
             $this->getLogger()->info($this->translate("database.ready", [$version]));
+            if($this->isEnabled()){
+                $this->start($phaseWorld, $command);
+            }
         });
+    }
+
+    /** Runs once the database is ready: islands can be opened from now on. */
+    private function start(PhaseWorld $phaseWorld, CommandConfigData $command) : void{
+        $this->getServer()->getPluginManager()->registerEvents(new IslandListener($this), $this);
+
+        CompletionRegistry::getInstance()->activate($this);
+        $this->getServer()->getCommandMap()->register($this->getName(), new IslandCommand($this, $command));
+
+        $phaseWorld->addInstancePreCloseHook(function(World $world, string $instanceName, InstanceCloseReason $reason) : void{
+            Await::f2c(function() use ($world) : Generator{
+                try{
+                    yield from $this->islands->onWorldClosing($world);
+                }catch(Throwable $e){
+                    $this->getLogger()->logException($e);
+                }
+            });
+        }, $this);
+
+        $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
+            Await::f2c(function() : Generator{
+                try{
+                    $saved = yield from $this->islands->saveDirty();
+                    if($saved > 0){
+                        $this->getLogger()->debug("Autosaved $saved islands");
+                    }
+                }catch(DatabaseException $e){
+                    $this->getLogger()->error($this->translate("island.save.failed", [$e->getMessage()]));
+                }
+            });
+        }), $this->settings->autosaveTicks);
+        $this->ready = true;
+        $this->getLogger()->info($this->translate("plugin.ready", [$this->settings->islandTemplate]));
     }
 
     protected function onDisable() : void{
         if(!isset($this->database)){
             return;
+        }
+        if(isset($this->islands)){
+            // one transaction for every open island; close() below waits for it
+            Await::f2c(function() : Generator{
+                try{
+                    yield from $this->islands->saveAll();
+                }catch(DatabaseException $e){
+                    $this->getLogger()->error($this->translate("island.save.failed", [$e->getMessage()]));
+                }
+            });
         }
         try{
             // writes pending changes, then blocks until they are written
@@ -71,11 +168,20 @@ final class Main extends PluginBase implements TranslatorHolder{
         }
     }
 
+    /** Whether islands can be opened: the database is migrated and the command is registered. */
+    public function isReady() : bool{
+        return $this->ready;
+    }
+
     public function getSettings() : Settings{
         return $this->settings;
     }
 
     public function getDatabase() : Database{
         return $this->database;
+    }
+
+    public function getIslands() : IslandManager{
+        return $this->islands;
     }
 }

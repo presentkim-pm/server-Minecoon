@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b46badaed952917ba1d50cb4be779157",
+    "content-hash": "7bc7c8703c00fa834d3226cfa8088812",
     "packages": [
         {
             "name": "adhocore/json-comment",
@@ -1088,6 +1088,48 @@
                 "source": "https://github.com/presentkim-pm/kor-string-formatter/tree/2.1.0"
             },
             "time": "2026-12-01T14:48:47+00:00"
+        },
+        {
+            "name": "presentkim/libcommand",
+            "version": "3.2.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/presentkim-pm/libcommand.git",
+                "reference": "49b841c64d61eb0601624ae25c7ad9fe80c4f2fa"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/presentkim-pm/libcommand/zipball/49b841c64d61eb0601624ae25c7ad9fe80c4f2fa",
+                "reference": "49b841c64d61eb0601624ae25c7ad9fe80c4f2fa",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4",
+                "pocketmine/pocketmine-mp": "^5.0"
+            },
+            "require-dev": {
+                "axolotl-pm/pocketmine-mp": "^5.51",
+                "phpstan/phpstan": "^2.3",
+                "phpstan/phpstan-phpunit": "^2.0",
+                "phpstan/phpstan-strict-rules": "^2.0",
+                "phpunit/phpunit": "^12.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "kim\\present\\lib\\command\\": "src/kim/present/lib/command/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Command library for PocketMine-MP: typed parameters, overloads, subcommands and client-side autocompletion",
+            "support": {
+                "issues": "https://github.com/presentkim-pm/libcommand/issues",
+                "source": "https://github.com/presentkim-pm/libcommand/tree/3.2.0"
+            },
+            "time": "2026-12-02T02:53:32+00:00"
         },
         {
             "name": "presentkim/libdb",
@@ -2353,6 +2395,276 @@
             "time": "2026-12-04T09:21:11+00:00"
         },
         {
+            "name": "presentkim/closure-form-utils",
+            "version": "2.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/presentkim-pm/closure-form-utils.git",
+                "reference": "5660a6989b9779a3ed37239738e4f1c309903fb5"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/presentkim-pm/closure-form-utils/zipball/5660a6989b9779a3ed37239738e4f1c309903fb5",
+                "reference": "5660a6989b9779a3ed37239738e4f1c309903fb5",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4",
+                "pocketmine/pocketmine-mp": "^5.0"
+            },
+            "require-dev": {
+                "axolotl-pm/pocketmine-mp": "^5.51",
+                "phpunit/phpunit": "^12.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "kim\\present\\utils\\closureform\\": "src/kim/present/utils/closureform/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Closure based form classes for axolotl-pm/PocketMine-MP",
+            "support": {
+                "issues": "https://github.com/presentkim-pm/closure-form-utils/issues",
+                "source": "https://github.com/presentkim-pm/closure-form-utils/tree/2.1.0"
+            },
+            "time": "2026-12-02T02:44:00+00:00"
+        },
+        {
+            "name": "presentkim/libasynform",
+            "version": "2.0.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/presentkim-pm/libasynform.git",
+                "reference": "473cc216afdd19b39adff89f873a79f96b422854"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/presentkim-pm/libasynform/zipball/473cc216afdd19b39adff89f873a79f96b422854",
+                "reference": "473cc216afdd19b39adff89f873a79f96b422854",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4",
+                "pocketmine/pocketmine-mp": "^5.0",
+                "sof3/await-generator": "^3.6.1"
+            },
+            "require-dev": {
+                "axolotl-pm/pocketmine-mp": "^5.51",
+                "phpunit/phpunit": "^12.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "kim\\present\\libasynform\\": "src/kim/present/libasynform/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Provides form classes for await-generator for axolotl-pm/PocketMine-MP",
+            "support": {
+                "issues": "https://github.com/presentkim-pm/libasynform/issues",
+                "source": "https://github.com/presentkim-pm/libasynform/tree/2.0.1"
+            },
+            "time": "2026-12-01T15:14:19+00:00"
+        },
+        {
+            "name": "presentkim/phaseworld",
+            "version": "dev-main",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/presentkim-pm/PhaseWorld",
+                "reference": "aa5ac4212fdf76d64980c53fb9d266a6d5c6d3f9"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/presentkim-pm/PhaseWorld/zipball/aa5ac4212fdf76d64980c53fb9d266a6d5c6d3f9",
+                "reference": "aa5ac4212fdf76d64980c53fb9d266a6d5c6d3f9",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4",
+                "presentkim/closure-form-utils": "^2.1",
+                "presentkim/config-reader": "^1.4",
+                "presentkim/libasynform": "^2.0",
+                "presentkim/libcommand": "^3.2",
+                "presentkim/libmultilingual": "^2.1",
+                "presentkim/play-sound-utils": "^4.2",
+                "presentkim/toast-utils": "^1.0",
+                "sof3/await-generator": "^3.6.1"
+            },
+            "require-dev": {
+                "axolotl-pm/pocketmine-mp": "^5.51",
+                "phpstan/phpstan": "^2.1",
+                "phpstan/phpstan-phpunit": "^2.0",
+                "phpstan/phpstan-strict-rules": "^2.0",
+                "phpunit/phpunit": "^12.0",
+                "presentkim/cameraapi": "^3.0",
+                "presentkim/pmmp-test-utils": "^1.0"
+            },
+            "default-branch": true,
+            "type": "project",
+            "autoload": {
+                "psr-4": {
+                    "kim\\present\\phaseworld\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "kim\\present\\phaseworld\\tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ],
+                "analyse": [
+                    "phpstan analyse --no-progress"
+                ]
+            },
+            "license": [
+                "LGPL-3.0-or-later"
+            ],
+            "description": "High-performance virtual world instance loader without chunk file copying and with template memory caching for axolotl-pm/PocketMine-MP",
+            "time": "2026-12-03T15:12:39+00:00"
+        },
+        {
+            "name": "presentkim/play-sound-utils",
+            "version": "4.2.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/presentkim-pm/play-sound-utils.git",
+                "reference": "7dceceddc4c22a562666590a484e0abebede6ea0"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/presentkim-pm/play-sound-utils/zipball/7dceceddc4c22a562666590a484e0abebede6ea0",
+                "reference": "7dceceddc4c22a562666590a484e0abebede6ea0",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4",
+                "pocketmine/pocketmine-mp": "^5.0"
+            },
+            "require-dev": {
+                "axolotl-pm/pocketmine-mp": "^5.51",
+                "phpstan/phpstan": "^2.3",
+                "phpstan/phpstan-phpunit": "^2.1",
+                "phpstan/phpstan-strict-rules": "^2.1",
+                "phpunit/phpunit": "^12.0"
+            },
+            "bin": [
+                "tools/prune-vanilla-play-sounds-phar.php"
+            ],
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "kim\\present\\utils\\playsound\\": "src/kim/present/utils/playsound/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Play any vanilla or custom sound to players in one line for axolotl-pm/PocketMine-MP",
+            "support": {
+                "issues": "https://github.com/presentkim-pm/play-sound-utils/issues",
+                "source": "https://github.com/presentkim-pm/play-sound-utils/tree/4.2.0"
+            },
+            "time": "2026-12-02T02:56:50+00:00"
+        },
+        {
+            "name": "presentkim/resourcepack-register",
+            "version": "2.2.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/presentkim-pm/resourcepack-register.git",
+                "reference": "d70064a1a1215fe3271ae45c5d116d74debeeaeb"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/presentkim-pm/resourcepack-register/zipball/d70064a1a1215fe3271ae45c5d116d74debeeaeb",
+                "reference": "d70064a1a1215fe3271ae45c5d116d74debeeaeb",
+                "shasum": ""
+            },
+            "require": {
+                "adhocore/json-comment": "^1.2",
+                "ext-zip": "*",
+                "netresearch/jsonmapper": "^4.0 || ^5.0 || ^6.0",
+                "php": "^8.4",
+                "pocketmine/pocketmine-mp": "^5.0",
+                "ramsey/uuid": "^4.7"
+            },
+            "require-dev": {
+                "axolotl-pm/pocketmine-mp": "^5.51",
+                "phpunit/phpunit": "^12.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "kim\\present\\register\\resourcepack\\": "src/kim/present/register/resourcepack/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Provides utils for registering resource packs for axolotl-pm/PocketMine-MP",
+            "support": {
+                "issues": "https://github.com/presentkim-pm/resourcepack-register/issues",
+                "source": "https://github.com/presentkim-pm/resourcepack-register/tree/2.2.0"
+            },
+            "time": "2026-12-01T21:00:57+00:00"
+        },
+        {
+            "name": "presentkim/toast-utils",
+            "version": "1.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/presentkim-pm/toast-utils.git",
+                "reference": "766f7b429efd73ad0d44ffda60e25abf6d3cd8fb"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/presentkim-pm/toast-utils/zipball/766f7b429efd73ad0d44ffda60e25abf6d3cd8fb",
+                "reference": "766f7b429efd73ad0d44ffda60e25abf6d3cd8fb",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4",
+                "pocketmine/pocketmine-mp": "^5.0",
+                "presentkim/resourcepack-register": "^2.2"
+            },
+            "require-dev": {
+                "axolotl-pm/pocketmine-mp": "^5.51",
+                "phpstan/phpstan": "^2.1",
+                "phpstan/phpstan-phpunit": "^2.0",
+                "phpstan/phpstan-strict-rules": "^2.0",
+                "phpunit/phpunit": "^12.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "kim\\present\\utils\\toast\\": "src/kim/present/utils/toast/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Show toast notifications in the top right corner of the screen to players, with an action bar fallback, for axolotl-pm/PocketMine-MP",
+            "support": {
+                "issues": "https://github.com/presentkim-pm/toast-utils/issues",
+                "source": "https://github.com/presentkim-pm/toast-utils/tree/1.0.0"
+            },
+            "time": "2026-12-02T03:02:10+00:00"
+        },
+        {
             "name": "sebastian/cli-parser",
             "version": "4.2.1",
             "source": {
@@ -3538,7 +3850,8 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
-        "presentkim/libdb": 20
+        "presentkim/libdb": 20,
+        "presentkim/phaseworld": 20
     },
     "prefer-stable": false,
     "prefer-lowest": false,
