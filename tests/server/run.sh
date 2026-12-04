@@ -57,6 +57,15 @@ composer install -q --no-dev --no-interaction --ignore-platform-req='ext-*' --wo
 awk '/^    children:$/{skip=1; next} skip && /^      /{next} {skip=0; print}' \
   "$WORK/build/PhaseWorld/plugin.yml" > "$WORK/build/plugin.yml" && mv "$WORK/build/plugin.yml" "$WORK/build/PhaseWorld/plugin.yml"
 "$PHP" -d phar.readonly=0 "$BUILDER" "$WORK/build/PhaseWorld" --out "$WORK/plugins" > /dev/null
+# The builder bundles the classes of the libraries but not their resources: toast-utils looks for its pack at
+# src/resources/pack next to its shaded classes. Add it there until the builder keeps library resources.
+"$PHP" -d phar.readonly=0 -r '
+    $phar = new Phar($argv[1]);
+    $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($argv[2], FilesystemIterator::SKIP_DOTS));
+    foreach($it as $file){
+        $phar->addFile($file->getPathname(), "src/resources/pack/" . substr($file->getPathname(), strlen($argv[2]) + 1));
+    }
+' "$(ls "$WORK"/plugins/PhaseWorld_*.phar)" "$WORK/build/PhaseWorld/vendor/presentkim/toast-utils/resources/pack"
 
 "$PHP" -d phar.readonly=0 -r '
     $phar = new Phar($argv[2]);
