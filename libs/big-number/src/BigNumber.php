@@ -82,7 +82,8 @@ final class BigNumber implements Stringable{
         if(preg_match('/^\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+))(?:[eE]([+-]?\d+))?\s*$/', $value, $matches) !== 1){
             throw new InvalidArgumentException("\"$value\" is not a number");
         }
-        $exponent = isset($matches[2]) && $matches[2] !== "" ? (int) $matches[2] : 0;
+        // an unmatched trailing group is left out of $matches
+        $exponent = isset($matches[2]) ? (int) $matches[2] : 0;
         return self::normalize((float) $matches[1], $exponent);
     }
 
@@ -186,7 +187,7 @@ final class BigNumber implements Stringable{
      * @throws InvalidArgumentException for a negative number and a fractional power, or zero and a negative power
      */
     public function pow(float|int $power) : self{
-        if($power == 0){
+        if((float) $power === 0.0){
             return self::one();
         }
         if($this->isZero()){
