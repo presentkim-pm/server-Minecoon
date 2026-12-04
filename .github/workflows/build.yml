@@ -1,0 +1,136 @@
+# Reusable: tests every project of the server pack and builds a phar for every plugin.
+#
+# A project is a folder with a composer.json under plugins/ (a PocketMine plugin, has plugin.yml) or libs/ (a Composer
+# library). Each one is self-contained (own composer.json and composer.lock) so that it can move to a repository of
+# its own later without changes.
+#
+# Plugins are built with the builder of presentkim-pm/plugin-template: Composer libraries are bundled into the phar
+# with shaded namespaces.
+name: Build
+
+on:
+  workflow_call:
+    inputs:
+      php-version:
+        description: PHP version used to run composer, the tests and the builder
+        type: string
+        default: "8.4"
+      release:
+        description: Attach the phars to the GitHub release of the tag that triggered the caller
+        type: boolean
+        default: false
+
+jobs:
+  projects:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.find.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find projects
+        id: find
+        run: |
+          matrix=$(find plugins libs -mindepth 2 -maxdepth 2 -name composer.json -printf '%h\n' 2>/dev/null \
+            | sort | jq -R -s -c 'split("\n") | map(select(length > 0))')
+          echo "Projects: $matrix"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  project:
+    needs: projects
+    if: ${{ needs.projects.outputs.matrix != '[]' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(needs.projects.outputs.matrix) }}
+    name: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP ${{ inputs.php-version }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ inputs.php-version }}
+          extensions: phar, tokenizer, zlib, yaml
+          ini-values: phar.readonly=0
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies
+        working-directory: ${{ matrix.project }}
+        run: composer install --no-interaction --no-progress --prefer-dist --ignore-platform-req='ext-*'
+
+      - name: Static analysis
+        working-directory: ${{ matrix.project }}
+        run: |
+          if [ -f phpstan.neon.dist ] || [ -f phpstan.neon ]; then
+            composer analyse
+          else
+            echo "No phpstan.neon.dist, skipping static analysis"
+          fi
+
+      - name: Run tests
+        working-directory: ${{ matrix.project }}
+        run: |
+          if [ -f phpunit.xml.dist ] || [ -f phpunit.xml ]; then
+            vendor/bin/phpunit
+          else
+            echo "No phpunit.xml.dist, skipping tests"
+          fi
+
+      - name: Is it a plugin?
+        id: kind
+        run: |
+          if [ -f "${{ matrix.project }}/plugin.yml" ]; then
+            echo "plugin=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "plugin=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "name=$(basename '${{ matrix.project }}')" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout plugin builder
+        if: ${{ steps.kind.outputs.plugin == 'true' }}
+        uses: actions/checkout@v4
+        with:
+          repository: presentkim-pm/plugin-template
+          ref: main
+          path: .plugin-builder
+          persist-credentials: false
+
+      - name: Build plugin
+        if: ${{ steps.kind.outputs.plugin == 'true' }}
+        run: php -d phar.readonly=0 .plugin-builder/build/build-plugin.php "${{ matrix.project }}" --out "$GITHUB_WORKSPACE/.releases"
+
+      - name: Upload phar
+        if: ${{ steps.kind.outputs.plugin == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.kind.outputs.name }}-phar
+          path: .releases/*.phar
+          if-no-files-found: error
+          include-hidden-files: true
+
+  release:
+    needs: project
+    if: ${{ inputs.release }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download phars
+        uses: actions/download-artifact@v4
+        with:
+          pattern: "*-phar"
+          path: .releases
+          merge-multiple: true
+
+      - name: Attach phars to the release
+        uses: ncipollo/release-action@v1
+        with:
+          tag: ${{ github.ref_name }}
+          artifacts: .releases/*.phar
+          allowUpdates: true
+          replacesArtifacts: true
+          omitBodyDuringUpdate: true
+          omitNameDuringUpdate: true
+          omitPrereleaseDuringUpdate: true
+          omitDraftDuringUpdate: true
