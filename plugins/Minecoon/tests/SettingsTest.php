@@ -39,8 +39,9 @@ final class SettingsTest extends TestCase{
     }
 
     public function testLocaleFilesHaveTheSameKeys() : void{
-        $eng = parse_ini_file(__DIR__ . "/../resources/locale/eng.ini");
-        $kor = parse_ini_file(__DIR__ . "/../resources/locale/kor.ini");
+        // the same scanner mode as libmultilingual's Language::fromFile()
+        $eng = parse_ini_file(__DIR__ . "/../resources/locale/eng.ini", false, INI_SCANNER_RAW);
+        $kor = parse_ini_file(__DIR__ . "/../resources/locale/kor.ini", false, INI_SCANNER_RAW);
         self::assertIsArray($eng);
         self::assertIsArray($kor);
         self::assertSame(array_keys($eng), array_keys($kor));
