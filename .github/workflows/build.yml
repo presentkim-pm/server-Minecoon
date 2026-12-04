@@ -100,7 +100,7 @@ jobs:
 
       - name: Build plugin
         if: ${{ steps.kind.outputs.plugin == 'true' }}
-        run: php -d phar.readonly=0 .plugin-builder/build/build-plugin.php "${{ matrix.project }}" --out .releases
+        run: php -d phar.readonly=0 .plugin-builder/build/build-plugin.php "${{ matrix.project }}" --out "$GITHUB_WORKSPACE/.releases"
 
       - name: Upload phar
         if: ${{ steps.kind.outputs.plugin == 'true' }}
