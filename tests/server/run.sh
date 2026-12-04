@@ -52,6 +52,10 @@ cp "$PHARS"/*.phar "$WORK/plugins/"
 
 git clone -q --depth 1 https://github.com/presentkim-pm/PhaseWorld "$WORK/build/PhaseWorld"
 composer install -q --no-dev --no-interaction --ignore-platform-req='ext-*' --working-dir="$WORK/build/PhaseWorld"
+# axolotl-pm 5.51 rejects nested permission declarations ("children:"); PhaseWorld 2.8.0 still has one, and every
+# child is declared on its own as well, so dropping the block changes nothing. Remove once PhaseWorld is fixed.
+awk '/^    children:$/{skip=1; next} skip && /^      /{next} {skip=0; print}' \
+  "$WORK/build/PhaseWorld/plugin.yml" > "$WORK/build/plugin.yml" && mv "$WORK/build/plugin.yml" "$WORK/build/PhaseWorld/plugin.yml"
 "$PHP" -d phar.readonly=0 "$BUILDER" "$WORK/build/PhaseWorld" --out "$WORK/plugins" > /dev/null
 
 "$PHP" -d phar.readonly=0 -r '
