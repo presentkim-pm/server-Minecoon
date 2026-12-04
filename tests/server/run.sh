@@ -52,10 +52,14 @@ cp "$PHARS"/*.phar "$WORK/plugins/"
 
 git clone -q --depth 1 https://github.com/presentkim-pm/PhaseWorld "$WORK/build/PhaseWorld"
 composer install -q --no-dev --no-interaction --ignore-platform-req='ext-*' --working-dir="$WORK/build/PhaseWorld"
+# PhaseWorld main does not load on axolotl-pm 5.51.3 as it is; the patches below go once PhaseWorld is fixed.
 # axolotl-pm 5.51 rejects nested permission declarations ("children:"); PhaseWorld 2.8.0 still has one, and every
 # child is declared on its own as well, so dropping the block changes nothing. Remove once PhaseWorld is fixed.
 awk '/^    children:$/{skip=1; next} skip && /^      /{next} {skip=0; print}' \
   "$WORK/build/PhaseWorld/plugin.yml" > "$WORK/build/plugin.yml" && mv "$WORK/build/plugin.yml" "$WORK/build/PhaseWorld/plugin.yml"
+# libcommand's BaseCommand sets `phaseworld.cmd` before PhaseWorldCommand replaces it, and PhaseWorld's override of
+# recalculatePermission() does not register it: declare it so that the server accepts the command.
+printf '  phaseworld.cmd:\n    default: op\n' >> "$WORK/build/PhaseWorld/plugin.yml"
 "$PHP" -d phar.readonly=0 "$BUILDER" "$WORK/build/PhaseWorld" --out "$WORK/plugins" > /dev/null
 # The builder bundles the classes of the libraries but not their resources: toast-utils looks for its pack at
 # src/resources/pack next to its shaded classes. Add it there until the builder keeps library resources.
