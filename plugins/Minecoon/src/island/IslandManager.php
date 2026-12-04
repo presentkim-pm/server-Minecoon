@@ -77,21 +77,29 @@ final class IslandManager{
             $island = (yield from $this->repository->load($owner)) ?? (yield from $this->repository->create($owner));
             $opened = new OpenIsland($island, $this->worlds->create());
         }catch(Throwable $e){
-            $waiters = $this->opening[$owner];
-            unset($this->opening[$owner]);
-            foreach($waiters as [, $reject]){
+            foreach($this->takeWaiters($owner) as [, $reject]){
                 $reject($e);
             }
             throw $e;
         }
         $this->open[$owner] = $opened;
         $this->byWorld[$opened->world->getId()] = $opened;
-        $waiters = $this->opening[$owner];
-        unset($this->opening[$owner]);
-        foreach($waiters as [$resolve]){
+        foreach($this->takeWaiters($owner) as [$resolve]){
             $resolve($opened);
         }
         return $opened;
+    }
+
+    /**
+     * Removes and returns the callers waiting for the island of the owner. A method of its own, because the waiters
+     * are added while open() is suspended, which static analysis cannot see.
+     *
+     * @return list<array{Closure(OpenIsland) : void, Closure(Throwable) : void}>
+     */
+    private function takeWaiters(string $owner) : array{
+        $waiters = $this->opening[$owner] ?? [];
+        unset($this->opening[$owner]);
+        return $waiters;
     }
 
     /**
