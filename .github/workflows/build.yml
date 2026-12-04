@@ -15,7 +15,40 @@ on:
         description: PHP version used to run composer, the tests and the builder
         type: string
         default: "8.4"
-      release:
+      server:
+    name: Real server
+    needs: project
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP ${{ inputs.php-version }} (composer for PhaseWorld)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ inputs.php-version }}
+          coverage: none
+          tools: composer:v2
+
+      - name: Checkout plugin builder
+        uses: actions/checkout@v4
+        with:
+          repository: presentkim-pm/plugin-template
+          ref: main
+          path: .plugin-builder
+          persist-credentials: false
+
+      - name: Download phars
+        uses: actions/download-artifact@v4
+        with:
+          pattern: "*-phar"
+          path: .releases
+          merge-multiple: true
+
+      - name: Run the plugins on axolotl-pm/PocketMine-MP
+        run: tests/server/run.sh .releases
+
+  release:
         description: Attach the phars to the GitHub release of the tag that triggered the caller
         type: boolean
         default: false
@@ -112,7 +145,7 @@ jobs:
           include-hidden-files: true
 
   release:
-    needs: project
+    needs: [ project, server ]
     if: ${{ inputs.release }}
     runs-on: ubuntu-latest
     steps:

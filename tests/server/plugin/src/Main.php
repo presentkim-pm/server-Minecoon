@@ -1,0 +1,100 @@
+<?php
+
+/**
+ * Runs Minecoon's island cycle on a real server and writes the result to result.json in its data folder, then stops
+ * the server. Built and started by tests/server/run.sh; it is never shipped.
+ *
+ * Await-generator is used from Minecoon's phar, where the builder shaded it to kim\present\minecoon\libs\SOFe\...
+ */
+
+declare(strict_types=1);
+
+namespace minecoontest;
+
+use Closure;
+use Generator;
+use kim\present\minecoon\libs\SOFe\AwaitGenerator\Await;
+use kim\present\minecoon\Main as Minecoon;
+use kim\present\minecoon\world\IslandGenerator;
+use pocketmine\block\VanillaBlocks;
+use pocketmine\plugin\PluginBase;
+use pocketmine\scheduler\ClosureTask;
+use pocketmine\scheduler\TaskHandler;
+use pocketmine\world\World;
+use Throwable;
+
+final class Main extends PluginBase{
+    private const string OWNER = "00000000-0000-4000-8000-00000000c0de";
+
+    /** @var array<string, bool|string> */
+    private array $checks = [];
+    private ?TaskHandler $waiting = null;
+
+    protected function onEnable() : void{
+        $this->waiting = $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
+            $minecoon = $this->getServer()->getPluginManager()->getPlugin("Minecoon");
+            if(!$minecoon instanceof Minecoon || !$minecoon->isEnabled()){
+                $this->finish(["minecoon enabled" => false]);
+                return;
+            }
+            if(!$minecoon->isReady()){
+                return;
+            }
+            $this->waiting?->cancel();
+            Await::f2c(function() use ($minecoon) : Generator{
+                try{
+                    yield from $this->run($minecoon);
+                }catch(Throwable $e){
+                    $this->checks["exception"] = $e::class . ": " . $e->getMessage();
+                    $this->getLogger()->logException($e);
+                }
+                $this->finish($this->checks);
+            });
+        }), 10);
+    }
+
+    private function run(Minecoon $minecoon) : Generator{
+        $islands = $minecoon->getIslands();
+
+        $opened = yield from $islands->open(self::OWNER);
+        $this->checks["open: world is a PhaseWorld instance"] = str_starts_with($opened->world->getFolderName(), ".phase_instance/");
+        $this->checks["open: same island twice"] = (yield from $islands->open(self::OWNER)) === $opened;
+
+        yield from $this->populate($opened->world, -1, -1);
+        yield from $this->populate($opened->world, 0, 0);
+        $surface = IslandGenerator::SURFACE_Y;
+        $this->checks["generator: grass at the spawn"] = $opened->world->getBlockAt(0, $surface, 0)->hasSameTypeId(VanillaBlocks::GRASS());
+        $this->checks["generator: oak log of the tree"] = $opened->world->getBlockAt(-5, $surface + 1, -5)->hasSameTypeId(VanillaBlocks::OAK_LOG());
+        $this->checks["generator: coal ore of the mine"] = $opened->world->getBlockAt(3, $surface, 3)->hasSameTypeId(VanillaBlocks::COAL_ORE());
+        $this->checks["generator: void outside"] = $opened->world->getBlockAt(20, $surface, 20)->hasSameTypeId(VanillaBlocks::AIR());
+
+        $opened->island->add("coin", 42);
+        $id = $opened->island->getId();
+        yield from $islands->close(self::OWNER);
+        $this->checks["close: forgotten"] = $islands->get(self::OWNER) === null;
+        $this->checks["close: world closed"] = !$opened->world->isLoaded();
+
+        $again = yield from $islands->open(self::OWNER);
+        $this->checks["reopen: same island id"] = $again->island->getId() === $id;
+        $this->checks["reopen: coins were saved"] = $again->island->get("coin")->equals(42);
+        $this->checks["reopen: new world"] = $again->world !== $opened->world;
+        yield from $islands->close(self::OWNER);
+    }
+
+    /** @return Generator<mixed, mixed, mixed, void> */
+    private function populate(World $world, int $chunkX, int $chunkZ) : Generator{
+        yield from Await::promise(static function(Closure $resolve, Closure $reject) use ($world, $chunkX, $chunkZ) : void{
+            $world->requestChunkPopulation($chunkX, $chunkZ, null)->onCompletion(
+                static fn() => $resolve(),
+                static fn() => $reject(new \RuntimeException("Chunk $chunkX $chunkZ was not populated"))
+            );
+        });
+    }
+
+    /** @param array<string, bool|string> $checks */
+    private function finish(array $checks) : void{
+        @mkdir($this->getDataFolder());
+        file_put_contents($this->getDataFolder() . "result.json", json_encode($checks, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+        $this->getServer()->shutdown();
+    }
+}

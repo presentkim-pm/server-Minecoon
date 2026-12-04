@@ -1,9 +1,32 @@
 # Minecoon (core plugin)
 
-서버팩의 코어 플러그인입니다. 현재(M0)는 기반만 있습니다.
+서버팩의 코어 플러그인입니다. **[PhaseWorld](https://github.com/presentkim-pm/PhaseWorld) 플러그인이 필요합니다.**
 
-- `config.yml` 로딩과 검증: [config-reader](https://github.com/presentkim-pm/config-reader). 모든 값은 환경 변수(`MINECOON_*`, DB는 `LIBDB_*`)로 덮어쓸 수 있습니다
-- DB: [libdb](https://github.com/presentkim-pm/libdb) (SQLite 기본, MySQL 선택). 스키마는 `database/Migrations`의 번호 단계로 관리합니다
+## 섬 = 세이브
+
+- 플레이어는 주인으로서 섬 하나를 가집니다. 재화·자원·노드·시설은 플레이어가 아니라 섬에 속합니다.
+- `/섬`(`/island`)으로 섬을 엽니다. 처음이면 새 섬을 만들고, 있으면 DB에서 불러옵니다.
+- 섬 월드는 PhaseWorld 템플릿(`island.template`, 기본 `minecoon_island`)의 인스턴스입니다. 템플릿은 플러그인이
+  데이터 폴더의 `template/`에 청크 없이 만들고, 지형은 `IslandGenerator`가 그때그때 생성합니다(16×16 시작 섬,
+  참나무 한 그루, 돌·석탄 광맥).
+- 주인이 나가면 저장 후 섬을 닫습니다. 열린 섬은 `autosave-interval`(기본 300초)마다 바뀐 것만 저장하고,
+  서버가 꺼질 때 한 트랜잭션으로 모두 저장합니다.
+- 아직 섬의 블록 변경은 저장하지 않습니다(다시 열면 시작 섬). 기획의 "청크 저장"은 이후 단계입니다.
+
+## 명령어
+
+| 명령 | 설명 |
+|---|---|
+| `/섬`, `/섬 이동` | 내 섬으로 이동(열기) |
+| `/섬 나가기` | 기본 월드 스폰으로 |
+| `/섬 정보` | 섬 번호와 코인 |
+
+이름·별칭·권한은 `config.yml`의 `command`에서 바꿉니다.
+
+## 구성
+
+- 설정: [config-reader](https://github.com/presentkim-pm/config-reader). 모든 값은 환경 변수(`MINECOON_*`, DB는 `LIBDB_*`)로 덮어쓸 수 있습니다
+- DB: [libdb](https://github.com/presentkim-pm/libdb) (SQLite 기본, MySQL 선택). 테이블 `islands`, `wallets`, `nodes`, `facilities`, 스키마는 `database/Migrations`의 번호 단계
 - 다국어: [libmultilingual](https://github.com/presentkim-pm/libmultilingual). `resources/locale/eng.ini`, `kor.ini`
 - 큰 수: [`libs/big-number`](../../libs/big-number)
 

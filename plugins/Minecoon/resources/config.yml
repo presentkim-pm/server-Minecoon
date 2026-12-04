@@ -5,6 +5,36 @@
 # 열린 섬을 자동 저장하는 간격(초) / Interval in seconds between autosaves of the open islands
 autosave-interval: 300
 
+# 섬 / Islands
+island:
+  # 섬 월드로 쓰는 PhaseWorld 템플릿 이름. 템플릿은 플러그인이 만듭니다
+  # Name of the PhaseWorld template of the island worlds. The plugin creates the template
+  template: minecoon_island
+
+# /섬 명령어 (libcommand). 이름·별칭·권한(true|false|op|notop)을 바꿀 수 있습니다
+# /island command (libcommand). Name, aliases and permission (true|false|op|notop) can be changed
+command:
+  name: island
+  aliases: ["섬", "is"]
+  permission: "true"
+  children:
+    go:
+      name: go
+      aliases: ["이동"]
+      permission: "true"
+    leave:
+      name: leave
+      aliases: ["나가기"]
+      permission: "true"
+    info:
+      name: info
+      aliases: ["정보"]
+      permission: "true"
+    help:
+      name: help
+      aliases: ["도움말", "?"]
+      permission: "true"
+
 # libdb 데이터베이스 설정 / libdb database settings
 # https://github.com/presentkim-pm/libdb/blob/main/docs/configuration.md
 database:

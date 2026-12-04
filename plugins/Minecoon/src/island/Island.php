@@ -1,0 +1,140 @@
+<?php
+
+/**
+ * @author  PresentKim (debe3721@gmail.com)
+ * @link    https://github.com/presentkim-pm/server-Minecoon
+ * @license https://opensource.org/licenses/MIT MIT License
+ */
+
+declare(strict_types=1);
+
+namespace kim\present\minecoon\island;
+
+use kim\present\bignumber\BigNumber;
+
+/**
+ * One island: a save of the game. Currencies, resources, nodes and facilities belong to the island, not to a player.
+ *
+ * Changes are kept in memory while the island is open and written to the database by {@link IslandRepository::save()}.
+ */
+final class Island{
+    /** @var array<string, BigNumber> currency or resource id => amount */
+    private array $wallet = [];
+    /** @var array<string, int> node id => level */
+    private array $nodes = [];
+    /** @var array<string, FacilityState> facility id => state */
+    private array $facilities = [];
+    private bool $dirty = false;
+
+    public function __construct(
+        private readonly int $id,
+        private readonly string $owner,
+        private readonly int $createdAt,
+        private int $savedAt,
+        private int $prestige = 0
+    ){}
+
+    public function getId() : int{
+        return $this->id;
+    }
+
+    /** uuid of the owner */
+    public function getOwner() : string{
+        return $this->owner;
+    }
+
+    public function getCreatedAt() : int{
+        return $this->createdAt;
+    }
+
+    /** Unix time of the last save. */
+    public function getSavedAt() : int{
+        return $this->savedAt;
+    }
+
+    public function getPrestige() : int{
+        return $this->prestige;
+    }
+
+    public function get(string $currency) : BigNumber{
+        return $this->wallet[$currency] ?? BigNumber::zero();
+    }
+
+    /** @return array<string, BigNumber> */
+    public function getWallet() : array{
+        return $this->wallet;
+    }
+
+    public function set(string $currency, BigNumber $amount) : void{
+        if($amount->isZero()){
+            unset($this->wallet[$currency]);
+        }else{
+            $this->wallet[$currency] = $amount;
+        }
+        $this->dirty = true;
+    }
+
+    public function add(string $currency, BigNumber|int|float $amount) : void{
+        $this->set($currency, $this->get($currency)->add($amount));
+    }
+
+    /** Takes the amount if the island has it. */
+    public function spend(string $currency, BigNumber $amount) : bool{
+        $current = $this->get($currency);
+        if($current->lessThan($amount)){
+            return false;
+        }
+        $this->set($currency, $current->subtract($amount));
+        return true;
+    }
+
+    public function getNodeLevel(string $node) : int{
+        return $this->nodes[$node] ?? 0;
+    }
+
+    /** @return array<string, int> */
+    public function getNodes() : array{
+        return $this->nodes;
+    }
+
+    public function setNodeLevel(string $node, int $level) : void{
+        if($level <= 0){
+            unset($this->nodes[$node]);
+        }else{
+            $this->nodes[$node] = $level;
+        }
+        $this->dirty = true;
+    }
+
+    public function getFacility(string $facility) : FacilityState{
+        return $this->facilities[$facility] ?? new FacilityState(0, 1);
+    }
+
+    /** @return array<string, FacilityState> */
+    public function getFacilities() : array{
+        return $this->facilities;
+    }
+
+    public function setFacility(string $facility, FacilityState $state) : void{
+        if($state->count <= 0){
+            unset($this->facilities[$facility]);
+        }else{
+            $this->facilities[$facility] = $state;
+        }
+        $this->dirty = true;
+    }
+
+    /** Whether something changed since the last save. */
+    public function isDirty() : bool{
+        return $this->dirty;
+    }
+
+    public function markDirty() : void{
+        $this->dirty = true;
+    }
+
+    public function markSaved(int $savedAt) : void{
+        $this->savedAt = $savedAt;
+        $this->dirty = false;
+    }
+}

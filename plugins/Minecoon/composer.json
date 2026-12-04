@@ -13,12 +13,17 @@
           "presentkim/big-number": "0.1.0"
         }
       }
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/presentkim-pm/PhaseWorld"
     }
   ],
   "require": {
     "php": "^8.4",
     "presentkim/big-number": "^0.1",
     "presentkim/config-reader": "^1.4",
+    "presentkim/libcommand": "^3.2",
     "presentkim/libdb": "dev-main",
     "presentkim/libmultilingual": "^2.1",
     "sof3/await-generator": "^3.6.1"
@@ -29,6 +34,7 @@
     "phpstan/phpstan-phpunit": "^2.0",
     "phpstan/phpstan-strict-rules": "^2.0",
     "phpunit/phpunit": "^12.0",
+    "presentkim/phaseworld": "dev-main",
     "symfony/yaml": "^7.3"
   },
   "autoload": {

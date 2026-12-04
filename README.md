@@ -18,7 +18,7 @@ libs/<library>/     Composer 라이브러리. 플러그인이 path 저장소로 
 
 | 프로젝트 | 설명 |
 |---|---|
-| [`plugins/Minecoon`](plugins/Minecoon) | 코어 플러그인: 설정 로딩, DB(libdb), 다국어(libmultilingual) |
+| [`plugins/Minecoon`](plugins/Minecoon) | 코어 플러그인: 섬(세이브)·DB(libdb)·다국어(libmultilingual)·`/섬` 명령(libcommand). [PhaseWorld](https://github.com/presentkim-pm/PhaseWorld) 필요 |
 | [`libs/big-number`](libs/big-number) | 가수·지수로 저장하는 큰 수(BigNumber). 생산량·재화 계산과 `1.23K` 표기 |
 
 ### 개발 방식
@@ -46,7 +46,7 @@ GitHub Actions:
 
 | 워크플로 | 트리거 | 하는 일 |
 |---|---|---|
-| `ci.yml` | `main` 푸시, PR | 모든 프로젝트의 PHPStan·PHPUnit, 플러그인 phar 빌드(아티팩트) |
+| `ci.yml` | `main` 푸시, PR | 모든 프로젝트의 PHPStan·PHPUnit, 플러그인 phar 빌드(아티팩트), 실서버 테스트(`tests/server/run.sh`) |
 | `release.yml` | 태그 푸시 | 위와 같고, phar를 그 태그의 GitHub 릴리스에 첨부 |
 
 서버팩 zip(PHP 바이너리 + PMMP 포함, 리눅스·윈도우)은 M4에서 추가합니다.

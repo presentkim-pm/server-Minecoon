@@ -1,0 +1,9 @@
+---
+name: MinecoonServerTest
+main: minecoontest\Main
+src-namespace-prefix: minecoontest
+version: "0.0.1"
+api: [ 5.51.0 ]
+depend: [ Minecoon ]
+description: Checks Minecoon on a real server (CI only, never shipped)
+...
