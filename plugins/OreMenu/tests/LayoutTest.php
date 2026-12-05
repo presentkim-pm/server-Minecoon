@@ -13,8 +13,6 @@ use kim\present\oremenu\window\MenuInventory;
 use kim\present\oremenu\window\MenuSession;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
-use pocketmine\player\Player;
-use ReflectionClass;
 
 use function array_fill;
 use function array_keys;
@@ -62,9 +60,8 @@ final class LayoutTest extends TestCase{
         ];
         $page = new Page("Heading", "Body", [new Button("Sell", "emerald", $noop), new Button("Info")], new Button("Go", "paper", $noop), "Sold");
         $inventory = new MenuInventory(1);
-        // the player is only asked for the names of the tabs, which are strings here
-        $player = (new ReflectionClass(Player::class))->newInstanceWithoutConstructor();
-        Layout::fill($inventory, $player, "Title", $tabs, "shop", $page, static fn(Tab $tab) => $noop);
+        $labeled = [[$tabs[0], "Island", "Mine"], [$tabs[1], "Shop", "Mine"], [$tabs[2], "Help", "Help"]];
+        Layout::fill($inventory, "Title", $labeled, "shop", $page, static fn(Tab $tab) => $noop);
 
         $names = [];
         foreach($inventory->getContents() as $slot => $item){

@@ -17,7 +17,6 @@ use kim\present\oremenu\page\Tab;
 use pocketmine\item\Item;
 use pocketmine\item\StringToItemParser;
 use pocketmine\item\VanillaItems;
-use pocketmine\player\Player;
 
 use function array_slice;
 
@@ -43,20 +42,19 @@ final class Layout{
     public const int SLOT_ROW = 29;
 
     /**
-     * Writes the window for the player: its title, the tabs (the one with $selected id drawn as chosen) and the page.
+     * Writes the window: its title, the tabs (the one with $selected id drawn as chosen) and the page.
      *
-     * @param list<Tab>                            $tabs
+     * @param list<array{Tab, string, string}>     $tabs the tabs with their name and section for the player
      * @param Closure(Tab) : (Closure(MenuSession) : void) $choose what choosing a tab does
      */
-    public static function fill(MenuInventory $inventory, Player $player, string $title, array $tabs, ?string $selected, Page $page, Closure $choose) : void{
+    public static function fill(MenuInventory $inventory, string $title, array $tabs, ?string $selected, Page $page, Closure $choose) : void{
         $items = [];
         $actions = [];
         $section = "";
-        foreach(array_slice($tabs, 0, self::MAX_TABS) as $i => $tab){
+        foreach(array_slice($tabs, 0, self::MAX_TABS) as $i => [$tab, $name, $tabSection]){
             $slot = ($tab->id === $selected ? self::SLOT_TAB_SELECTED : self::SLOT_TAB) + $i;
-            $items[$slot] = self::stack(self::icon($tab->icon, $tab->nameFor($player)));
+            $items[$slot] = self::stack(self::icon($tab->icon, $name));
             $actions[$slot] = $choose($tab);
-            $tabSection = $tab->sectionFor($player);
             if($tabSection !== $section){
                 $section = $tabSection;
                 $items[self::SLOT_SECTION + $i] = self::text($section);

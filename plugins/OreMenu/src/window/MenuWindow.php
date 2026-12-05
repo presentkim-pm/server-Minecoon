@@ -38,6 +38,7 @@ use pocketmine\plugin\Plugin;
 use pocketmine\scheduler\ClosureTask;
 use Throwable;
 
+use function array_map;
 use function intdiv;
 use function mt_rand;
 use function spl_object_id;
@@ -173,9 +174,8 @@ final class MenuWindow implements Listener{
         $player = $session->getPlayer();
         Layout::fill(
             $session->inventory,
-            $player,
             $this->title,
-            ($this->tabs)($player),
+            array_map(static fn(Tab $tab) : array => [$tab, $tab->nameFor($player), $tab->sectionFor($player)], ($this->tabs)($player)),
             $session->getTab(),
             $session->getPage(),
             static fn(Tab $tab) : Closure => static fn(MenuSession $session) => $session->show($tab)

@@ -219,10 +219,9 @@ final class Main extends PluginBase{
         $noop = static fn(\kim\present\oremenu\window\MenuSession $session) => null;
         $page = static fn(\kim\present\oremenu\window\MenuSession $session) : \kim\present\oremenu\page\Page => new \kim\present\oremenu\page\Page();
         $inventory = new \kim\present\oremenu\window\MenuInventory(1);
-        $player = (new ReflectionClass(\pocketmine\player\Player::class))->newInstanceWithoutConstructor();
-        \kim\present\oremenu\window\Layout::fill($inventory, $player, "Title", [
-            new \kim\present\oremenu\page\Tab("a", "A", "grass", "S", page: $page),
-            new \kim\present\oremenu\page\Tab("b", "B", "book", "S", page: $page)
+        \kim\present\oremenu\window\Layout::fill($inventory, "Title", [
+            [new \kim\present\oremenu\page\Tab("a", "A", "grass", "S", page: $page), "A", "S"],
+            [new \kim\present\oremenu\page\Tab("b", "B", "book", "S", page: $page), "B", "S"]
         ], "b", new \kim\present\oremenu\page\Page("H", "Body", [new \kim\present\oremenu\page\Button("Row", "emerald", $noop)]), static fn($tab) => $noop);
         $Layout = \kim\present\oremenu\window\Layout::class;
         $this->checks["menu: slots of a window"] = $inventory->getItem($Layout::SLOT_TAB)->getCustomName() === "A"
