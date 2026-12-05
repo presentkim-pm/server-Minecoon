@@ -1,0 +1,80 @@
+# Minecoon 씨앗 트리: 환생으로 받은 씨앗으로 사고, 환생해도 유지됩니다
+# Minecoon seed tree: bought with the seeds of the rebirths, kept by a rebirth
+#
+# 형식은 nodes.yml과 같습니다. id는 nodes.yml의 노드와 겹치면 안 됩니다. cost는 씨앗입니다
+# The format is the one of nodes.yml. The ids must not be ids of nodes.yml. Costs are in seeds
+# 씨앗 트리 전용 type / Types for the seed tree:
+#   start-coins(환생 후 시작 코인 +value), cost-discount(코인 노드 비용 -value, 최대 90%)
+#   start-coins (+value coins at the start of a run), cost-discount (nodes bought with coins cost -value, 90% at most)
+
+nodes:
+  sprout:
+    ring: 0
+    type: unlock
+    requires: []
+    max-level: 1
+    cost: 0
+    start: true
+  fertile_soil:
+    ring: 1
+    type: multiplier
+    requires: [sprout]
+    targets: ["*"]
+    value: 1.25
+    max-level: 10
+    cost: 1
+    cost-growth: 1.4
+  head_start:
+    ring: 1
+    type: start-coins
+    requires: [sprout]
+    value: 1000
+    max-level: 5
+    cost: 1
+    cost-growth: 1.6
+  seed_trade:
+    ring: 1
+    type: price
+    requires: [sprout]
+    value: 0.1
+    max-level: 5
+    cost: 2
+    cost-growth: 1.5
+  haggling:
+    ring: 1
+    type: cost-discount
+    requires: [sprout]
+    value: 0.05
+    max-level: 6
+    cost: 2
+    cost-growth: 1.5
+  keeper:
+    ring: 2
+    type: auto-sell
+    requires: [seed_trade]
+    max-level: 1
+    cost: 3
+  dream_shift:
+    ring: 2
+    type: offline-efficiency
+    requires: [head_start]
+    value: 0.1
+    max-level: 3
+    cost: 3
+    cost-growth: 1.5
+  wide_land:
+    ring: 2
+    type: area
+    requires: [head_start]
+    value: 32
+    max-level: 1
+    cost: 3
+  golden_seed:
+    ring: 2
+    type: multiplier
+    requires: [fertile_soil]
+    targets: ["*"]
+    value: 2
+    max-level: 3
+    cost: 10
+    cost-growth: 2.5

@@ -15,6 +15,8 @@ final class Currencies{
     public const string COIN = "coin";
     /** Coins earned by selling since the island started, for the gates of the nodes. Never spent. */
     public const string EARNED = "earned";
+    /** Kept by a rebirth, which gives them. Buys the nodes of the seed tree. */
+    public const string SEED = "seed";
     public const string RESOURCE_PREFIX = "resource:";
 
     private function __construct(){}

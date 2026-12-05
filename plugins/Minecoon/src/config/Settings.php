@@ -59,6 +59,8 @@ final readonly class Settings{
             "facilities" => ["name" => "facilities", "aliases" => ["시설"], "permission" => "true"],
             "buy" => ["name" => "buy", "aliases" => ["구매"], "permission" => "true"],
             "nodes" => ["name" => "nodes", "aliases" => ["노드"], "permission" => "true"],
+            "seeds" => ["name" => "seeds", "aliases" => ["씨앗"], "permission" => "true"],
+            "rebirth" => ["name" => "rebirth", "aliases" => ["환생"], "permission" => "true"],
             "help" => ["name" => "help", "aliases" => ["도움말", "?"], "permission" => "true"]
         ]
     ];

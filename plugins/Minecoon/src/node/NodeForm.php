@@ -42,15 +42,22 @@ final readonly class NodeForm{
         private NodeTree $tree
     ){}
 
-    /** @return Generator<mixed, mixed, mixed, void> */
-    public function open(Player $player, OpenIsland $opened) : Generator{
+    /**
+     * @param bool $permanent true for the seed tree, false for the tree of nodes.yml
+     *
+     * @return Generator<mixed, mixed, mixed, void>
+     */
+    public function open(Player $player, OpenIsland $opened, bool $permanent = false) : Generator{
         $island = $opened->island;
+        $form = $permanent ? "seed.form" : "node.form";
         try{
             while($player->isConnected() && self::isOpen($opened)){
-                $nodes = array_values($this->tree->getConfig()->nodes);
+                $nodes = array_values($this->tree->getConfig()->filter($permanent));
                 $list = SimpleForm::create(
-                    self::TREE_MARKER . $this->plugin->translate("node.form.title", [], $player),
-                    $this->plugin->translate("node.form.content", [$island->get(Currencies::COIN)->format()], $player)
+                    self::TREE_MARKER . $this->plugin->translate("$form.title", [], $player),
+                    $this->plugin->translate("$form.content", [
+                        $island->get($permanent ? Currencies::SEED : Currencies::COIN)->format()
+                    ], $player)
                 );
                 foreach($nodes as $node){
                     $list->addButton($this->plugin->nodeName($node->id, $player) . "\n" . self::color($this->tree->getState($island, $node)) . $this->status($opened, $node, $player));
@@ -93,10 +100,10 @@ final readonly class NodeForm{
         $name = $this->plugin->nodeName($node->id, $player);
         $cost = $this->tree->getNextCost($island, $node)->format();
         return match($this->tree->buy($island, $node->id)){
-            NodeBuyResult::BOUGHT => $this->plugin->translate("node.buy.done", [
+            NodeBuyResult::BOUGHT => $this->plugin->translate(self::key("node.buy.done", $node), [
                 $name,
                 (string) $island->getNodeLevel($node->id),
-                $island->get(Currencies::COIN)->format()
+                $island->get($node->currency())->format()
             ], $player),
             NodeBuyResult::UNKNOWN => $this->plugin->translate("node.buy.unknown", [$node->id], $player),
             NodeBuyResult::MAXED => $this->plugin->translate("node.buy.maxed", [$name], $player),
@@ -106,8 +113,13 @@ final readonly class NodeForm{
                 BigNumber::of($node->gate)->format(),
                 $island->get(Currencies::EARNED)->format()
             ], $player),
-            NodeBuyResult::NOT_ENOUGH => $this->plugin->translate("node.buy.notEnough", [$name, $cost], $player)
+            NodeBuyResult::NOT_ENOUGH => $this->plugin->translate(self::key("node.buy.notEnough", $node), [$name, $cost], $player)
         };
+    }
+
+    /** The key of a message that names the currency, with ".seed" for a node of the seed tree */
+    private static function key(string $key, NodeDefinition $node) : string{
+        return $node->permanent ? "$key.seed" : $key;
     }
 
     /** Format code of the status line of a node button */
@@ -129,7 +141,7 @@ final readonly class NodeForm{
                 $island->get(Currencies::EARNED)->format(),
                 BigNumber::of($node->gate)->format()
             ], $player),
-            NodeState::AVAILABLE => $this->plugin->translate("node.state.available", [
+            NodeState::AVAILABLE => $this->plugin->translate(self::key("node.state.available", $node), [
                 (string) $island->getNodeLevel($node->id),
                 (string) $node->maxLevel,
                 $this->tree->getNextCost($island, $node)->format()

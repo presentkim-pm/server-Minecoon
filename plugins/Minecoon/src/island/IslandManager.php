@@ -161,6 +161,15 @@ final class IslandManager{
     }
 
     /**
+     * Saves one island now, after an important change such as a rebirth.
+     *
+     * @return Generator<mixed, mixed, mixed, void>
+     */
+    public function save(OpenIsland $opened) : Generator{
+        yield from $this->repository->save([$opened->island]);
+    }
+
+    /**
      * Saves every open island in one transaction, for the shutdown. The worlds are left to PhaseWorld.
      *
      * @return Generator<mixed, mixed, mixed, void>

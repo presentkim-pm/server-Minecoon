@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace kim\present\minecoon\command;
 
+use kim\present\bignumber\BigNumber;
 use kim\present\lib\command\BaseCommand;
 use kim\present\lib\command\config\CommandConfigData;
 use kim\present\lib\command\constraint\InGameConstraint;
@@ -17,12 +18,15 @@ use kim\present\lib\command\overload\NamedOverload;
 use kim\present\lib\command\overload\Overload;
 use kim\present\lib\command\translator\ClosureMessageTranslator;
 use kim\present\lib\command\parameter\defaults\StringParameter;
+use kim\present\libasynform\ModalForm;
 use kim\present\minecoon\island\Currencies;
+use kim\present\minecoon\island\Island;
 use kim\present\minecoon\island\OpenIsland;
 use kim\present\minecoon\production\BuyResult;
 use kim\present\minecoon\Main;
 use kim\present\minecoon\world\IslandWorlds;
 use pocketmine\command\CommandSender;
+use pocketmine\form\FormValidationException;
 use pocketmine\player\Player;
 use pocketmine\world\Position;
 use SOFe\AwaitGenerator\Await;
@@ -75,6 +79,10 @@ final class IslandCommand extends BaseCommand{
             ->setHandler($this->executeBuy(...)));
         // /island nodes: the upgrade tree
         $this->addOverload((new NamedOverload($this, "nodes"))->setHandler($this->executeNodes(...)));
+        // /island seeds: the seed tree
+        $this->addOverload((new NamedOverload($this, "seeds"))->setHandler($this->executeSeeds(...)));
+        // /island rebirth
+        $this->addOverload((new NamedOverload($this, "rebirth"))->setHandler($this->executeRebirth(...)));
         $this->enableHelp();
     }
 
@@ -150,11 +158,17 @@ final class IslandCommand extends BaseCommand{
             $sender->sendMessage($this->plugin->translate("island.notOpen", [], $sender));
             return true;
         }
+        $island = $opened->island;
         $sender->sendMessage($this->plugin->translate("island.info", [
-            (string) $opened->island->getId(),
-            $opened->island->get(Currencies::COIN)->format(),
-            (string) $this->plugin->getAreaSize($opened->island)
+            (string) $island->getId(),
+            $island->get(Currencies::COIN)->format(),
+            (string) $this->plugin->getAreaSize($island)
         ], $sender));
+        $sender->sendMessage($this->plugin->translate("island.info.prestige", [
+            (string) $island->getPrestige(),
+            $island->get(Currencies::SEED)->format()
+        ], $sender));
+        $sender->sendMessage($this->rebirthPreview($island, $sender));
         return true;
     }
     /** The island the player is on, or their own open island. */
@@ -256,5 +270,88 @@ final class IslandCommand extends BaseCommand{
             yield from $this->plugin->getNodeForm()->open($sender, $opened);
         });
         return true;
+    }
+
+    /** @param array<int|string, mixed> $args */
+    private function executeSeeds(CommandSender $sender, array $args, Overload $overload) : bool{
+        if(!$sender instanceof Player){
+            return true;
+        }
+        $opened = $this->getIsland($sender);
+        if($opened === null){
+            $sender->sendMessage($this->plugin->translate("island.notOpen", [], $sender));
+            return true;
+        }
+        Await::f2c(function() use ($sender, $opened) : \Generator{
+            yield from $this->plugin->getNodeForm()->open($sender, $opened, true);
+        });
+        return true;
+    }
+
+    /** @param array<int|string, mixed> $args */
+    private function executeRebirth(CommandSender $sender, array $args, Overload $overload) : bool{
+        if(!$sender instanceof Player){
+            return true;
+        }
+        $opened = $this->getIsland($sender);
+        if($opened === null){
+            $sender->sendMessage($this->plugin->translate("island.notOpen", [], $sender));
+            return true;
+        }
+        if($opened->island->getOwner() !== $sender->getUniqueId()->toString()){
+            $sender->sendMessage($this->plugin->translate("prestige.notOwner", [], $sender));
+            return true;
+        }
+        $prestige = $this->plugin->getPrestige();
+        if(!$prestige->canRebirth($opened->island)){
+            $sender->sendMessage($this->rebirthPreview($opened->island, $sender));
+            return true;
+        }
+        Await::f2c(function() use ($sender, $opened, $prestige) : \Generator{
+            $island = $opened->island;
+            try{
+                $yes = yield from ModalForm::create(
+                    $this->plugin->translate("prestige.form.title", [], $sender),
+                    $this->plugin->translate("prestige.form.content", [$prestige->getPreview($island)->format()], $sender)
+                    . "\n\n" . $this->plugin->translate("prestige.form.question", [], $sender),
+                    $this->plugin->translate("prestige.form.yes", [], $sender),
+                    $this->plugin->translate("prestige.form.no", [], $sender)
+                )->send($sender);
+            }catch(FormValidationException){
+                return;
+            }
+            if($yes !== true || !$opened->world->isLoaded()){
+                return;
+            }
+            $seeds = $prestige->rebirth($island);
+            if($seeds === null){
+                $sender->sendMessage($this->rebirthPreview($island, $sender));
+                return;
+            }
+            $sender->sendMessage($this->plugin->translate("prestige.done", [
+                $seeds->format(),
+                (string) $island->getPrestige(),
+                $island->get(Currencies::SEED)->format()
+            ], $sender));
+            try{
+                yield from $this->plugin->getIslands()->save($opened);
+            }catch(Throwable $e){
+                // kept in memory and saved by the next autosave
+                $this->plugin->getLogger()->logException($e);
+            }
+        });
+        return true;
+    }
+
+    /** What a rebirth would give now, or what it needs */
+    private function rebirthPreview(Island $island, Player $player) : string{
+        $prestige = $this->plugin->getPrestige();
+        $earned = $island->get(Currencies::EARNED);
+        return $prestige->canRebirth($island)
+            ? $this->plugin->translate("prestige.preview", [$prestige->getPreview($island)->format(), $earned->format()], $player)
+            : $this->plugin->translate("prestige.notYet", [
+                BigNumber::of($prestige->getConfig()->requirement)->format(),
+                $earned->format()
+            ], $player);
     }
 }

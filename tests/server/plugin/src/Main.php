@@ -100,6 +100,19 @@ final class Main extends PluginBase{
         $this->checks["reopen: nodes were saved"] = $again->island->getNodeLevel("mining") === 1;
         $this->checks["reopen: facilities were saved"] = $again->island->getFacility("oak_lumber")->count === 1;
         $this->checks["reopen: new world"] = $again->world !== $opened->world;
+
+        $prestige = $minecoon->getPrestige();
+        $again->island->add(Currencies::EARNED, $prestige->getConfig()->requirement * 4);
+        $seeds = $prestige->rebirth($again->island);
+        $this->checks["rebirth: seeds given"] = $seeds !== null && $seeds->equals(2);
+        $this->checks["rebirth: run started over"] = $again->island->getNodeLevel("mining") === 0
+            && $again->island->get(Currencies::COIN)->isZero();
+        yield from $islands->save($again);
+        yield from $islands->close(self::OWNER);
+        $third = yield from $islands->open(self::OWNER);
+        $this->checks["rebirth: saved"] = $third->island->getPrestige() === 1
+            && $third->island->get(Currencies::SEED)->equals(2)
+            && $third->island->getNodeLevel("mining") === 0;
         yield from $islands->close(self::OWNER);
     }
 

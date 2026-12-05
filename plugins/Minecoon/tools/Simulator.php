@@ -122,8 +122,40 @@ final class Simulator{
         return null;
     }
 
+    /**
+     * Spends the seeds of the island on the seed tree, the best gain for the cost first, for the run after a rebirth.
+     *
+     * @return list<string> the ids of the bought levels, in order
+     */
+    public function spendSeeds(Island $island) : array{
+        $bought = [];
+        while(true){
+            $income = $this->income($island)->toFloat();
+            $best = null;
+            $bestScore = 0.0;
+            foreach($this->tree->getConfig()->filter(true) as $node){
+                if($this->tree->getState($island, $node) !== NodeState::AVAILABLE){
+                    continue;
+                }
+                $cost = $this->tree->getNextCost($island, $node);
+                if($cost->greaterThan($island->get(Currencies::SEED))){
+                    continue;
+                }
+                $score = $this->nodeGain($island, $node, max($income, 1.0), $cost->toFloat()) / max($cost->toFloat(), 1e-9);
+                if($best === null || $score > $bestScore){
+                    $best = $node;
+                    $bestScore = $score;
+                }
+            }
+            if($best === null || $this->tree->buy($island, $best->id) !== NodeBuyResult::BOUGHT){
+                return $bought;
+            }
+            $bought[] = $best->id;
+        }
+    }
+
     private function allMaxed(Island $island, int $ring) : bool{
-        foreach($this->tree->getConfig()->nodes as $node){
+        foreach($this->tree->getConfig()->filter(false) as $node){
             if($node->ring <= $ring && $this->tree->getState($island, $node) !== NodeState::MAXED){
                 return false;
             }
@@ -168,7 +200,7 @@ final class Simulator{
             $cost = $this->production->getNextCost($island, $facility)->toFloat();
             $choices[] = ["facility", $facility->id, $cost, $this->facilityGain($island, $facility->id, $income)];
         }
-        foreach($this->tree->getConfig()->nodes as $node){
+        foreach($this->tree->getConfig()->filter(false) as $node){
             if($this->tree->getState($island, $node) !== NodeState::AVAILABLE){
                 continue;
             }

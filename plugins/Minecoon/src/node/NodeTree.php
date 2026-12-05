@@ -18,12 +18,16 @@ use kim\present\minecoon\production\ProductionModifier;
 use kim\present\minecoon\production\ResourceDefinition;
 
 use function max;
+use function min;
 
 /**
  * The upgrade tree of the islands: what a node costs, whether an island can buy it, and the bonuses of the nodes an
  * island has, as the {@link ProductionModifier} of the production.
  */
 final readonly class NodeTree implements ProductionModifier{
+    /** The cost discount nodes take at most this share off */
+    public const float MAX_DISCOUNT = 0.9;
+
     public function __construct(
         private NodeConfig $config
     ){}
@@ -81,9 +85,31 @@ final readonly class NodeTree implements ProductionModifier{
         return $node->gate <= 0.0 || $island->get(Currencies::EARNED)->greaterThanOrEqual($node->gate);
     }
 
-    /** Coins for the next level of the node: `cost × costGrowth^level`. */
+    /**
+     * Price of the next level of the node, in {@link NodeDefinition::currency()}: `cost × costGrowth^level`, less the
+     * cost discount of the island for a node bought with coins.
+     */
     public function getNextCost(Island $island, NodeDefinition $node) : BigNumber{
-        return BigNumber::of($node->cost)->multiply(BigNumber::of($node->costGrowth)->pow($island->getNodeLevel($node->id)));
+        $cost = BigNumber::of($node->cost)->multiply(BigNumber::of($node->costGrowth)->pow($island->getNodeLevel($node->id)));
+        if($node->permanent){
+            return $cost;
+        }
+        $discount = min(self::MAX_DISCOUNT, $this->sum($island, NodeType::COST_DISCOUNT));
+        return $discount > 0.0 ? $cost->multiply(1.0 - $discount) : $cost;
+    }
+
+    /**
+     * Takes the nodes bought with coins away for a rebirth, and gives the start nodes again. The nodes of the seed
+     * tree are kept.
+     */
+    public function reset(Island $island) : void{
+        foreach($island->getNodes() as $id => $level){
+            $node = $this->config->nodes[$id] ?? null;
+            if($node !== null && !$node->permanent){
+                $island->setNodeLevel($id, 0);
+            }
+        }
+        $this->initialize($island);
     }
 
     public function buy(Island $island, string $id) : NodeBuyResult{
@@ -101,7 +127,7 @@ final readonly class NodeTree implements ProductionModifier{
 
     private function pay(Island $island, NodeDefinition $node) : NodeBuyResult{
         $cost = $this->getNextCost($island, $node);
-        if(!$cost->isZero() && !$island->spend(Currencies::COIN, $cost)){
+        if(!$cost->isZero() && !$island->spend($node->currency(), $cost)){
             return NodeBuyResult::NOT_ENOUGH;
         }
         $island->setNodeLevel($node->id, $island->getNodeLevel($node->id) + 1);
