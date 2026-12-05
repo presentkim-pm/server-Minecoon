@@ -40,17 +40,39 @@ menu:
   # chest: 상자 모양 인벤토리 창(InvUI) / an inventory window shaped like a chest (InvUI)
   # form: 버튼 목록 폼 / a form with a list of buttons
   type: chest
+  # 아래 글은 비우면 보이지 않습니다. {player}는 메뉴를 연 플레이어 이름입니다
+  # The texts below are hidden when empty. {player} is the name of the player who opens the menu
   title: "§lMinecoon"
+  # 메뉴 구역 맨 위의 선택된 항목(지금 보는 창) / The selected item at the top of the menu (this window)
+  home: "홈"
+  # 본문 위 안내 띠 / The notice above the body
+  banner: "§e/섬 §f을 입력해도 내 섬으로 갑니다"
+  heading: "§l안녕하세요, {player} 님"
+  body:
+    - "내 섬에서 벌목장과 광산을 키우는 타이쿤입니다."
+    - "번 코인으로 노드 트리를 밝히고, 끝에 다다르면 환생해 더 빨리 성장하세요."
+  # 본문 아래 초록 버튼. 비우면 없음 / The green button under the body. Empty: none
+  primary:
+    name: "내 섬으로 이동"
+    command: "섬"
+  # 창에는 9개까지 보입니다. section은 그 항목 위에 붙는 구역 제목입니다
+  # The window shows up to 9 entries. section is a heading shown above the entry
   entries:
-    - name: "§2내 섬으로 이동"
+    - name: "섬으로 이동"
       icon: grass
       command: "섬"
-    - name: "§6섬 순위"
+      section: "내 섬"
+    - name: "노드 트리"
+      icon: oak_sapling
+      command: "섬 노드"
+    - name: "섬 순위"
       icon: gold_ingot
       command: "섬 순위"
-    - name: "§3공개 섬 목록"
+      section: "다른 섬"
+    - name: "공개 섬 목록"
       icon: map
       command: "섬 목록"
-    - name: "§8도움말"
+    - name: "도움말"
       icon: book
       command: "섬 도움말"
+      section: "도움"

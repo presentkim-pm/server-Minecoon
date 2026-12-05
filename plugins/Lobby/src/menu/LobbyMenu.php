@@ -15,5 +15,5 @@ use pocketmine\player\Player;
 /** Shows the menu entries to a player; choosing one runs its command as the player */
 interface LobbyMenu{
     /** @param list<MenuEntry> $entries */
-    public function open(Player $player, string $title, array $entries) : void;
+    public function open(Player $player, MenuPage $page, array $entries) : void;
 }

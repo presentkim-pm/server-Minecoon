@@ -50,7 +50,7 @@ final class MenuItem implements Listener{
         private readonly LobbyMenu $menu,
         private readonly Item $item,
         private readonly int $slot,
-        private readonly string $title,
+        private readonly MenuPage $page,
         private readonly array $entries
     ){}
 
@@ -97,7 +97,7 @@ final class MenuItem implements Listener{
             return;
         }
         $this->opened[$player->getId()] = $now;
-        $this->menu->open($player, $this->title, $this->entries);
+        $this->menu->open($player, $this->page, $this->entries);
     }
 
     /** @priority MONITOR */

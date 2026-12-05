@@ -16,13 +16,13 @@ use pocketmine\player\Player;
 use function array_map;
 use function is_int;
 
-/** The menu as a plain form with one button per entry */
+/** The menu as a plain form with one button per entry, under the body of the page */
 final class FormMenu implements LobbyMenu{
-    public function open(Player $player, string $title, array $entries) : void{
-        $player->sendForm(new class($title, $entries) implements Form{
+    public function open(Player $player, MenuPage $page, array $entries) : void{
+        $player->sendForm(new class($page->forPlayer($player->getName()), $entries) implements Form{
             /** @param list<MenuEntry> $entries */
             public function __construct(
-                private readonly string $title,
+                private readonly MenuPage $page,
                 private readonly array $entries
             ){}
 
@@ -30,8 +30,8 @@ final class FormMenu implements LobbyMenu{
             public function jsonSerialize() : array{
                 return [
                     "type" => "form",
-                    "title" => $this->title,
-                    "content" => "",
+                    "title" => $this->page->title,
+                    "content" => $this->page->body,
                     "buttons" => array_map(static fn(MenuEntry $entry) : array => ["text" => $entry->name], $this->entries)
                 ];
             }

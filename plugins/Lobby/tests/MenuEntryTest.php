@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 final class MenuEntryTest extends TestCase{
     public function testEntriesOfTheConfig() : void{
         $entries = MenuEntry::listOf([
-            ["name" => "Island", "icon" => "grass", "command" => "island"],
+            ["name" => "Island", "icon" => "grass", "command" => "island", "section" => "Mine"],
             ["name" => "No icon", "command" => "island help"],
             ["name" => "No command"],
             ["command" => "no name"],
@@ -18,7 +18,7 @@ final class MenuEntryTest extends TestCase{
             "not an entry",
         ]);
         self::assertEquals([
-            new MenuEntry("Island", "grass", "island"),
+            new MenuEntry("Island", "grass", "island", "Mine"),
             new MenuEntry("No icon", "paper", "island help"),
         ], $entries);
     }
@@ -32,6 +32,6 @@ final class MenuEntryTest extends TestCase{
         $config = yaml_parse_file(__DIR__ . "/../resources/config.yml");
         self::assertIsArray($config);
         self::assertIsArray($config["menu"] ?? null);
-        self::assertCount(4, MenuEntry::listOf($config["menu"]["entries"] ?? null));
+        self::assertCount(5, MenuEntry::listOf($config["menu"]["entries"] ?? null));
     }
 }
