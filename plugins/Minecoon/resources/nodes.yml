@@ -3,11 +3,13 @@
 # ring: 링(0이 중앙). 표시와 정렬에 쓰입니다 / Ring (0 is the center), for display and order
 # type: unlock(해금), additive(시설 생산 +value, 가산), multiplier(시설 생산 ×value, 곱셈),
 #       synergy(가진 노드 레벨 합 1당 시설 생산 +value), price(모든 자원 판매가 +value),
-#       offline-hours(오프라인 정산 시간 +value시간), offline-efficiency(오프라인 효율 +value), auto-sell(자동 판매)
+#       offline-hours(오프라인 정산 시간 +value시간), offline-efficiency(오프라인 효율 +value), auto-sell(자동 판매),
+#       area(건축 구역을 value×value 블록으로)
 #       unlock (opens a facility whose unlock is the node), additive (production of the targets +value, summed),
 #       multiplier (production of the targets ×value), synergy (+value for each level of node the island has),
 #       price (sell price of every resource +value), offline-hours (+value hours of offline production),
-#       offline-efficiency (offline share +value), auto-sell (the storage sells by itself)
+#       offline-efficiency (offline share +value), auto-sell (the storage sells by itself),
+#       area (the buildable area becomes value × value blocks)
 # requires: 안쪽으로 이어진 노드. 그중 하나만 사도 살 수 있습니다. 비어 있으면 뿌리 노드
 #           Nodes connected on the inner side; one of them bought is enough. Empty for a root
 # targets: 효과를 받는 시설 id 목록, "*"는 모든 시설 / Facilities the effect applies to, "*" for all
@@ -185,3 +187,17 @@ nodes:
     value: 2
     max-level: 1
     cost: 200000
+  area_2:
+    ring: 1
+    type: area
+    requires: [clearing]
+    value: 32
+    max-level: 1
+    cost: 500
+  area_3:
+    ring: 2
+    type: area
+    requires: [area_2]
+    value: 48
+    max-level: 1
+    cost: 20000

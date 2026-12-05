@@ -37,6 +37,7 @@ use kim\present\minecoon\production\OfflineReport;
 use kim\present\minecoon\production\Production;
 use kim\present\minecoon\production\ProductionConfig;
 use kim\present\minecoon\production\ProductionTicker;
+use kim\present\minecoon\world\IslandGenerator;
 use kim\present\minecoon\world\IslandWorlds;
 use kim\present\phaseworld\instance\InstanceCloseReason;
 use kim\present\phaseworld\PhaseWorld;
@@ -243,6 +244,11 @@ final class Main extends PluginBase implements TranslatorHolder{
         $report = $this->offlineReports[$owner] ?? null;
         unset($this->offlineReports[$owner]);
         return $report;
+    }
+
+    /** Side in blocks of the square area the island can build in, around the spawn */
+    public function getAreaSize(Island $island) : int{
+        return $this->nodeTree->getAreaSize($island, IslandGenerator::HALF_SIZE * 2);
     }
 
     public function getNodeTree() : NodeTree{

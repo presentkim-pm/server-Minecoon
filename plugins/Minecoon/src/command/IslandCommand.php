@@ -152,7 +152,8 @@ final class IslandCommand extends BaseCommand{
         }
         $sender->sendMessage($this->plugin->translate("island.info", [
             (string) $opened->island->getId(),
-            $opened->island->get(Currencies::COIN)->format()
+            $opened->island->get(Currencies::COIN)->format(),
+            (string) $this->plugin->getAreaSize($opened->island)
         ], $sender));
         return true;
     }
