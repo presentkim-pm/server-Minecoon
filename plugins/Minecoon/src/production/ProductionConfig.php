@@ -26,21 +26,18 @@ final readonly class ProductionConfig{
         "resources" => [
             "oak_log" => ["price" => 1, "blocks" => ["oak_log"]],
             "stone" => ["price" => 0.5, "blocks" => ["stone", "cobblestone"]],
-            "coal" => ["price" => 4, "blocks" => ["coal_ore"]]
+            "coal" => ["price" => 4, "blocks" => ["coal_ore"]],
+            "birch_log" => ["price" => 3, "blocks" => ["birch_log"]],
+            "copper" => ["price" => 15, "blocks" => ["copper_ore"]],
+            "iron" => ["price" => 40, "blocks" => ["iron_ore"]]
         ],
         "facilities" => [
-            "oak_lumber" => [
-                "resource" => "oak_log", "base" => 0.3, "level-bonus" => 0.25,
-                "cost" => 8, "cost-growth" => 1.25, "start" => 1, "unlock" => ""
-            ],
-            "stone_mine" => [
-                "resource" => "stone", "base" => 0.5, "level-bonus" => 0.25,
-                "cost" => 60, "cost-growth" => 1.25, "start" => 0, "unlock" => "mining"
-            ],
-            "coal_mine" => [
-                "resource" => "coal", "base" => 0.1, "level-bonus" => 0.25,
-                "cost" => 300, "cost-growth" => 1.25, "start" => 0, "unlock" => "coal"
-            ]
+            "oak_lumber" => ["resource" => "oak_log", "base" => 0.3, "level-bonus" => 0.25, "cost" => 8, "cost-growth" => 1.25, "start" => 1, "unlock" => ""],
+            "stone_mine" => ["resource" => "stone", "base" => 0.5, "level-bonus" => 0.25, "cost" => 60, "cost-growth" => 1.25, "start" => 0, "unlock" => "mining"],
+            "coal_mine" => ["resource" => "coal", "base" => 0.1, "level-bonus" => 0.25, "cost" => 300, "cost-growth" => 1.25, "start" => 0, "unlock" => "coal"],
+            "birch_lumber" => ["resource" => "birch_log", "base" => 0.3, "level-bonus" => 0.25, "cost" => 2000, "cost-growth" => 1.25, "start" => 0, "unlock" => "birch"],
+            "copper_mine" => ["resource" => "copper", "base" => 0.2, "level-bonus" => 0.25, "cost" => 5000, "cost-growth" => 1.25, "start" => 0, "unlock" => "copper"],
+            "iron_mine" => ["resource" => "iron", "base" => 0.1, "level-bonus" => 0.25, "cost" => 25000, "cost-growth" => 1.25, "start" => 0, "unlock" => "iron"]
         ]
     ];
 

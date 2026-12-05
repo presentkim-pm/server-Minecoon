@@ -35,14 +35,14 @@ final class ProductionTest extends TestCase{
         $reader = ConfigReader::fromArray($data);
         $config = ProductionConfig::load($reader);
         self::assertSame([], $reader->getWarnings());
-        self::assertSame(["oak_log", "stone", "coal"], array_keys($config->resources));
-        self::assertSame(["oak_lumber", "stone_mine", "coal_mine"], array_keys($config->facilities));
+        self::assertSame(["oak_log", "stone", "coal", "birch_log", "copper", "iron"], array_keys($config->resources));
+        self::assertSame(["oak_lumber", "stone_mine", "coal_mine", "birch_lumber", "copper_mine", "iron_mine"], array_keys($config->facilities));
         self::assertSame(100, $config->regrowTicks);
     }
 
     public function testEmptyFileUsesDefaults() : void{
         $config = ProductionConfig::load(ConfigReader::fromArray([]));
-        self::assertCount(3, $config->facilities);
+        self::assertCount(count(ProductionConfig::DEFAULTS["facilities"]), $config->facilities);
     }
 
     public function testFacilityOfUnknownResourceIsSkipped() : void{

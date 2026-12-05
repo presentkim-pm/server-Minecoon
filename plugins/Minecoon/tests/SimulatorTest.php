@@ -33,4 +33,15 @@ final class SimulatorTest extends TestCase{
         self::assertNotNull($first);
         self::assertLessThanOrEqual(60, $first[0], "nothing to buy in the first minute");
     }
+
+    public function testWholeTreeTakesHours() : void{
+        $production = ProductionConfig::load(ConfigReader::fromArray(ProductionConfig::DEFAULTS));
+        $tree = new NodeTree(NodeConfig::load(ConfigReader::fromArray(NodeConfig::DEFAULTS), array_keys($production->facilities)));
+        $simulator = new Simulator(new Production($production, $tree), $tree);
+
+        $done = $simulator->run(new Island(0, "simulator", 0, 0), 10 * 60 * 60);
+        self::assertNotNull($done, "the tree is not done in ten hours");
+        self::assertGreaterThanOrEqual(2 * 60 * 60, $done, "the tree is done too fast");
+        self::assertLessThanOrEqual(5 * 60 * 60, $done, "the tree takes too long");
+    }
 }
