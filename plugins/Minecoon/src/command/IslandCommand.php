@@ -141,7 +141,7 @@ final class IslandCommand extends BaseCommand{
             ?? $this->plugin->getIslands()->get($player->getUniqueId()->toString());
     }
 
-    /** @param array<string, mixed> $args */
+    /** @param array<int|string, mixed> $args */
     private function executeSell(CommandSender $sender, array $args, Overload $overload) : bool{
         if(!$sender instanceof Player){
             return true;
@@ -158,7 +158,7 @@ final class IslandCommand extends BaseCommand{
         return true;
     }
 
-    /** @param array<string, mixed> $args */
+    /** @param array<int|string, mixed> $args */
     private function executeFacilities(CommandSender $sender, array $args, Overload $overload) : bool{
         if(!$sender instanceof Player){
             return true;
@@ -189,7 +189,7 @@ final class IslandCommand extends BaseCommand{
         return true;
     }
 
-    /** @param array<string, mixed> $args */
+    /** @param array<int|string, mixed> $args */
     private function executeBuy(CommandSender $sender, array $args, Overload $overload) : bool{
         if(!$sender instanceof Player){
             return true;
