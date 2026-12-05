@@ -26,6 +26,8 @@ use Throwable;
 
 final class Main extends PluginBase{
     private const string OWNER = "00000000-0000-4000-8000-00000000c0de";
+    /** uuid of plugins/Minecoon/resources/pack/manifest.json */
+    private const string PACK_UUID = "2b80c551-9141-4a2e-bd72-d99893a0d68f";
 
     /** @var array<string, bool|string> */
     private array $checks = [];
@@ -58,6 +60,9 @@ final class Main extends PluginBase{
         $islands = $minecoon->getIslands();
 
         $opened = yield from $islands->open(self::OWNER);
+        $packs = $this->getServer()->getResourcePackManager();
+        $this->checks["pack: registered"] = $packs->getPackById(self::PACK_UUID) !== null;
+        $this->checks["pack: required"] = $packs->resourcePacksRequired();
         $this->checks["open: world is a PhaseWorld instance"] = str_starts_with($opened->world->getFolderName(), ".phase_instance/");
         $this->checks["open: same island twice"] = (yield from $islands->open(self::OWNER)) === $opened;
 

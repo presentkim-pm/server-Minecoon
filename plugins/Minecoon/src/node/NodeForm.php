@@ -19,18 +19,23 @@ use kim\present\minecoon\island\OpenIsland;
 use kim\present\minecoon\Main;
 use pocketmine\form\FormValidationException;
 use pocketmine\player\Player;
+use pocketmine\utils\TextFormat;
 
 use function array_values;
 use function is_bool;
 use function is_int;
 
 /**
- * The upgrade tree as basic forms: a list of the nodes, and a page per node to buy it. The resource pack screen of
- * the tree comes later and reads the same forms.
+ * The upgrade tree as forms: a list of the nodes, and a page per node to buy it. The resource pack of the plugin
+ * (resources/pack) shows the list as a grid of nodes, found by the marker at the start of its title; without the pack
+ * it is a plain list.
  */
 final readonly class NodeForm{
-    /** Title of the list, the id the resource pack will look for */
-    public const string TREE_ID = "minecoon:tree";
+    /**
+     * Start of the title of the list, which the resource pack looks for (ui/server_form.json). Format codes only, so
+     * it is not seen without the pack either.
+     */
+    public const string TREE_MARKER = "§m§c§t§r";
 
     public function __construct(
         private Main $plugin,
@@ -44,11 +49,11 @@ final readonly class NodeForm{
             while($player->isConnected() && self::isOpen($opened)){
                 $nodes = array_values($this->tree->getConfig()->nodes);
                 $list = SimpleForm::create(
-                    $this->plugin->translate("node.form.title", [self::TREE_ID], $player),
+                    self::TREE_MARKER . $this->plugin->translate("node.form.title", [], $player),
                     $this->plugin->translate("node.form.content", [$island->get(Currencies::COIN)->format()], $player)
                 );
                 foreach($nodes as $node){
-                    $list->addButton($this->plugin->nodeName($node->id, $player) . "\n" . $this->status($opened, $node, $player));
+                    $list->addButton($this->plugin->nodeName($node->id, $player) . "\n" . self::color($this->tree->getState($island, $node)) . $this->status($opened, $node, $player));
                 }
                 $choice = yield from $list->send($player);
                 $node = is_int($choice) ? ($nodes[$choice] ?? null) : null;
@@ -102,6 +107,16 @@ final readonly class NodeForm{
                 $island->get(Currencies::EARNED)->format()
             ], $player),
             NodeBuyResult::NOT_ENOUGH => $this->plugin->translate("node.buy.notEnough", [$name, $cost], $player)
+        };
+    }
+
+    /** Format code of the status line of a node button */
+    private static function color(NodeState $state) : string{
+        return match($state){
+            NodeState::MAXED => TextFormat::DARK_GREEN,
+            NodeState::AVAILABLE => TextFormat::DARK_BLUE,
+            NodeState::GATED => TextFormat::GOLD,
+            NodeState::LOCKED => TextFormat::DARK_GRAY
         };
     }
 
