@@ -23,10 +23,15 @@ use kim\present\minecoon\tutorial\TutorialStep;
 use kim\present\minecoon\world\IslandGenerator;
 use pocketmine\block\VanillaBlocks;
 use pocketmine\console\ConsoleCommandSender;
+use pocketmine\event\HandlerListManager;
+use pocketmine\event\server\DataPacketSendEvent;
+use pocketmine\network\mcpe\NetworkSession;
+use pocketmine\network\mcpe\protocol\SetTimePacket;
 use pocketmine\plugin\PluginBase;
 use pocketmine\scheduler\ClosureTask;
 use pocketmine\scheduler\TaskHandler;
 use pocketmine\world\World;
+use ReflectionClass;
 use Throwable;
 
 final class Main extends PluginBase{
@@ -64,6 +69,7 @@ final class Main extends PluginBase{
 
     private function run(Minecoon $minecoon) : Generator{
         $this->checkCommands();
+        $this->checkJoinPacket();
         $this->checkLobby();
         $islands = $minecoon->getIslands();
 
@@ -133,6 +139,30 @@ final class Main extends PluginBase{
 
         $top = yield from $minecoon->getIslandRepository()->top(RankingKind::PRESTIGE, 5);
         $this->checks["ranking: island listed"] = count($top) === 1 && $top[0]->owner === self::OWNER && $top[0]->prestige === 1;
+    }
+
+    /**
+     * A packet sent to one player: DataPacketSendEvent keeps the key of the session list, which is rarely 0. libcommand
+     * 3.2.0 read the target at 0 and crashed every join on the AvailableCommandsPacket. Minecoon's listeners must handle
+     * a target at any key.
+     */
+    private function checkJoinPacket() : void{
+        $session = (new ReflectionClass(NetworkSession::class))->newInstanceWithoutConstructor();
+        $event = new DataPacketSendEvent([7 => $session], [SetTimePacket::create(0)]);
+        $called = 0;
+        $failure = null;
+        foreach(HandlerListManager::global()->getListFor(DataPacketSendEvent::class)->getListenerList() as $listener){
+            if($listener->getPlugin()->getName() !== "Minecoon"){
+                continue; // other plugins bundle their own copies
+            }
+            try{
+                $listener->callEvent($event);
+                ++$called;
+            }catch(Throwable $e){
+                $failure = $e::class . ": " . $e->getMessage();
+            }
+        }
+        $this->checks["join: packet to a player at key 7"] = $failure ?? ($called > 0);
     }
 
     /** The Lobby plugin made the default world with its generator (level-type=lobby) and moved its spawn to the platform */
