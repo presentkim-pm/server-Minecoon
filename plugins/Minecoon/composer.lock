@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7bc7c8703c00fa834d3226cfa8088812",
+    "content-hash": "7fb7939c0b82e39df777bf16242fa916",
     "packages": [
         {
             "name": "adhocore/json-comment",
@@ -2475,16 +2475,16 @@
         },
         {
             "name": "presentkim/phaseworld",
-            "version": "dev-main",
+            "version": "3.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/presentkim-pm/PhaseWorld",
-                "reference": "aa5ac4212fdf76d64980c53fb9d266a6d5c6d3f9"
+                "reference": "de16cd7773d9fad0e8250e5b98028ed2ad88b0d8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/presentkim-pm/PhaseWorld/zipball/aa5ac4212fdf76d64980c53fb9d266a6d5c6d3f9",
-                "reference": "aa5ac4212fdf76d64980c53fb9d266a6d5c6d3f9",
+                "url": "https://api.github.com/repos/presentkim-pm/PhaseWorld/zipball/de16cd7773d9fad0e8250e5b98028ed2ad88b0d8",
+                "reference": "de16cd7773d9fad0e8250e5b98028ed2ad88b0d8",
                 "shasum": ""
             },
             "require": {
@@ -2507,7 +2507,6 @@
                 "presentkim/cameraapi": "^3.0",
                 "presentkim/pmmp-test-utils": "^1.0"
             },
-            "default-branch": true,
             "type": "project",
             "autoload": {
                 "psr-4": {
@@ -2531,7 +2530,7 @@
                 "LGPL-3.0-or-later"
             ],
             "description": "High-performance virtual world instance loader without chunk file copying and with template memory caching for axolotl-pm/PocketMine-MP",
-            "time": "2026-12-03T15:12:39+00:00"
+            "time": "2026-12-04T23:58:09+00:00"
         },
         {
             "name": "presentkim/play-sound-utils",
@@ -3850,8 +3849,7 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
-        "presentkim/libdb": 20,
-        "presentkim/phaseworld": 20
+        "presentkim/libdb": 20
     },
     "prefer-stable": false,
     "prefer-lowest": false,

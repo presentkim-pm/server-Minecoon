@@ -7,7 +7,7 @@
 # Pinned inputs (the same as presentkim-pm/libdb's server test):
 #   PocketMine PHP binary  pmmp/PHP-Binaries php-build-524 (PHP 8.4)
 #   server                 axolotl-pm/PocketMine-MP 5.51.3
-#   PhaseWorld             presentkim-pm/PhaseWorld main, built here with the plugin-template builder
+#   PhaseWorld             presentkim-pm/PhaseWorld 3.0.0, built here with the plugin-template builder
 set -euo pipefail
 
 PHARS="$(cd "${1:?Usage: $0 <dir with the built phars>}" && pwd)"
@@ -17,6 +17,7 @@ WORK="${MINECOON_SERVER_WORK:-$HERE/.work}"
 TIMEOUT="${MINECOON_SERVER_TIMEOUT:-180}"
 PHP_TAG="${MINECOON_PHP_TAG:-php-build-524}"
 SERVER_VERSION="${MINECOON_SERVER_VERSION:-5.51.3}"
+PHASEWORLD_VERSION="${MINECOON_PHASEWORLD_VERSION:-3.0.0}"
 BUILDER="${MINECOON_BUILDER:-$ROOT/.plugin-builder/build/build-plugin.php}"
 
 mkdir -p "$WORK/cache"
@@ -50,26 +51,9 @@ rm -rf "$WORK/plugins" "$WORK/data" "$WORK/build"
 mkdir -p "$WORK/plugins" "$WORK/data" "$WORK/build"
 cp "$PHARS"/*.phar "$WORK/plugins/"
 
-git clone -q --depth 1 https://github.com/presentkim-pm/PhaseWorld "$WORK/build/PhaseWorld"
+git clone -q --depth 1 --branch "$PHASEWORLD_VERSION" https://github.com/presentkim-pm/PhaseWorld "$WORK/build/PhaseWorld"
 composer install -q --no-dev --no-interaction --ignore-platform-req='ext-*' --working-dir="$WORK/build/PhaseWorld"
-# PhaseWorld main does not load on axolotl-pm 5.51.3 as it is; the patches below go once PhaseWorld is fixed.
-# axolotl-pm 5.51 rejects nested permission declarations ("children:"); PhaseWorld 2.8.0 still has one, and every
-# child is declared on its own as well, so dropping the block changes nothing. Remove once PhaseWorld is fixed.
-awk '/^    children:$/{skip=1; next} skip && /^      /{next} {skip=0; print}' \
-  "$WORK/build/PhaseWorld/plugin.yml" > "$WORK/build/plugin.yml" && mv "$WORK/build/plugin.yml" "$WORK/build/PhaseWorld/plugin.yml"
-# libcommand's BaseCommand sets `phaseworld.cmd` before PhaseWorldCommand replaces it, and PhaseWorld's override of
-# recalculatePermission() does not register it: declare it so that the server accepts the command.
-printf '  phaseworld.cmd:\n    default: op\n' >> "$WORK/build/PhaseWorld/plugin.yml"
 "$PHP" -d phar.readonly=0 "$BUILDER" "$WORK/build/PhaseWorld" --out "$WORK/plugins" > /dev/null
-# The builder bundles the classes of the libraries but not their resources: toast-utils looks for its pack at
-# src/resources/pack next to its shaded classes. Add it there until the builder keeps library resources.
-"$PHP" -d phar.readonly=0 -r '
-    $phar = new Phar($argv[1]);
-    $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($argv[2], FilesystemIterator::SKIP_DOTS));
-    foreach($it as $file){
-        $phar->addFile($file->getPathname(), "src/resources/pack/" . substr($file->getPathname(), strlen($argv[2]) + 1));
-    }
-' "$(ls "$WORK"/plugins/PhaseWorld_*.phar)" "$WORK/build/PhaseWorld/vendor/presentkim/toast-utils/resources/pack"
 
 "$PHP" -d phar.readonly=0 -r '
     $phar = new Phar($argv[2]);
