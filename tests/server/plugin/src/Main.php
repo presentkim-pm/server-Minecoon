@@ -179,6 +179,20 @@ final class Main extends PluginBase{
         $spawn = $world->getSpawnLocation();
         $this->checks["lobby: spawn on the platform"] = abs($spawn->x) < 2 && abs($spawn->z) < 2 && (int) $spawn->y === 65;
         $world->loadChunk(0, 0);
+        $menu = $lobby instanceof \kim\present\lobby\Main ? $lobby->getMenuItem() : null;
+        $this->checks["lobby: menu item"] = $menu !== null
+            && \kim\present\lobby\menu\MenuItem::isMenuItem(\kim\present\lobby\menu\MenuItem::makeItem("compass", "Menu"))
+            && !\kim\present\lobby\menu\MenuItem::isMenuItem(VanillaBlocks::GOLD()->asItem());
+        $identifiers = \pocketmine\network\mcpe\cache\StaticPacketCache::getInstance()->getAvailableActorIdentifiers()->identifiers->getRoot();
+        $menuActor = false;
+        if($identifiers instanceof \pocketmine\nbt\tag\CompoundTag){
+            foreach($identifiers->getListTag("idlist")?->getValue() ?? [] as $tag){
+                if($tag instanceof \pocketmine\nbt\tag\CompoundTag && $tag->getString("id", "") === \kim\present\lobby\menu\ChestMenu::ACTOR_ID){
+                    $menuActor = true;
+                }
+            }
+        }
+        $this->checks["lobby: menu window entity is known to clients"] = $menuActor;
         $this->checks["lobby: platform"] = $world->getBlockAt(0, 64, 0)->hasSameTypeId(VanillaBlocks::GOLD())
             && $world->getBlockAt(5, 64, 0)->hasSameTypeId(VanillaBlocks::QUARTZ());
     }
@@ -205,8 +219,10 @@ final class Main extends PluginBase{
             return null;
         };
         $this->checks["command: /island goes to the island"] = $matching([]) === "";
-        foreach([["nodes"], ["sell"], ["go"], ["help"], ["노드"], ["invite", "Steve"]] as $args){
-            $expected = $args[0] === "노드" ? "nodes" : $args[0];
+        // the last four are the commands of the lobby menu
+        $korean = ["노드" => "nodes", "순위" => "ranking", "목록" => "list", "도움말" => "help"];
+        foreach([["nodes"], ["sell"], ["go"], ["help"], ["노드"], ["invite", "Steve"], ["순위"], ["목록"], ["도움말"]] as $args){
+            $expected = $korean[$args[0]] ?? $args[0];
             $this->checks["command: /island " . implode(" ", $args)] = $matching($args) === $expected;
         }
     }

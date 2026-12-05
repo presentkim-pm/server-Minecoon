@@ -26,6 +26,7 @@ Minecoon {{VERSION}}
   (plugin_data 파일은 처음 실행할 때 만들어집니다)
 
   처음 접속한 플레이어는 로비(공중에 뜬 원형 광장)에서 시작하고, 튜토리얼 안내를 따라 /섬 으로 자기 섬을 만듭니다.
+  로비에서는 핫바의 메뉴 아이템(나침반)을 쓰면 메뉴 창이 열립니다. 항목은 config.yml 의 menu 에서 바꿀 수 있습니다.
   로비에서 블록을 부수거나 놓으려면 lobby.build 권한(기본: OP)이 필요합니다.
 
   섬 데이터는 plugin_data/Minecoon 아래 SQLite DB와 PhaseWorld 월드에 저장됩니다.
