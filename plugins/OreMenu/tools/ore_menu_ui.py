@@ -73,12 +73,17 @@ d["nav_tab"] = {"type": "panel", "size": [120, 20], "controls": [
     {"icon@ore_menu.icon": {"offset": [6, 0]}},
     {"text@ore_menu.slot_label": {"offset": [28, 0], "color": [1, 1, 1], "$source": "(#hover_text - '§o' - '§f' - '§r' - '§e' - '§b' - '§d' - '%s')" % SELECTED}}
 ]}
+# A part of the window at a fixed place, drawn from one slot. Only a stack panel takes collection_name: a plain panel
+# ignores it, and its child would read no slot
+def at(name, template, index, offset, size):
+    return {name: {"type": "stack_panel", "orientation": "vertical", "size": size, "offset": offset, **TL, "layer": 3,
+                   "collection_name": "container_items", "controls": [{f"part@ore_menu.{template}": {"collection_index": index}}]}}
+
 nav_rows = []
 for r in range(NAV_ROWS):
-    nav_rows.append({f"row_{r}": {"type": "panel", "size": [120, 20], "offset": [1, 24 + r * 20], **TL, "layer": 3, "collection_name": "container_items", "controls": [
-        {f"header@ore_menu.nav_header": {"collection_index": SLOT_SECTION + r}},
-        {f"tab@ore_menu.nav_tab": {"collection_index": SLOT_TAB + r}}
-    ]}})
+    # a row is a heading or a tab: both are drawn at the same place, each from its own slot
+    nav_rows.append(at(f"header_{r}", "nav_header", SLOT_SECTION + r, [1, 24 + r * 20], [120, 20]))
+    nav_rows.append(at(f"tab_{r}", "nav_tab", SLOT_TAB + r, [1, 24 + r * 20], [120, 20]))
 
 # content: fixed places, so that nothing above a button hides by binding
 d["banner"] = {"type": "panel", "size": [253, 18], "controls": [{"look@ore_menu.look": {"controls": [
@@ -106,25 +111,27 @@ d["row"] = {"type": "panel", "size": [237, 18], "controls": [
     {"icon@ore_menu.icon": {"offset": [3, 0]}},
     {"text@ore_menu.slot_label": {"offset": [23, 0], "size": [208, "default"], "color": [1, 1, 1], "$source": "(#hover_text - '§o')"}}
 ]}
-d["primary_face"] = {"type": "panel", "size": ["100%", "100%"], "$face_color|default": [0.220, 0.494, 0.141], "$press|default": 0, "controls": [
-    {"outline@ore_menu.rect": rect(["100%", "100%"], None, [0.118, 0.118, 0.122])},
-    {"face@ore_menu.rect": rect(["100% - 2px", 18], [1, "$press"], "$face_color", layer=1)},
-    {"light_top@ore_menu.rect": rect(["100% - 2px", 1], [1, "$press"], [1, 1, 1], alpha=0.2, layer=2)},
-    {"depth@ore_menu.rect": rect(["100% - 2px", 2], [1, 19], [0.114, 0.302, 0.075], layer=1)},
-    {"text@ore_menu.slot_label": {"anchor_from": "center", "anchor_to": "center", "offset": [0, -1], "color": [1, 1, 1], "shadow": True, "$source": "(#hover_text - '§o')"}}
-]}
+def primary_face(press, color):
+    return {"type": "panel", "size": ["100%", "100%"], "controls": [
+        {"outline@ore_menu.rect": rect(["100%", "100%"], None, [0.118, 0.118, 0.122])},
+        {"face@ore_menu.rect": rect(["100% - 2px", 18], [1, 1 + press], color, layer=1)},
+        {"light_top@ore_menu.rect": rect(["100% - 2px", 1], [1, 1 + press], [1, 1, 1], alpha=0.2, layer=2)},
+        {"depth@ore_menu.rect": rect(["100% - 2px", 2 - press], [1, 19 + press], [0.114, 0.302, 0.075], layer=1)} if press < 2 else
+        {"depth@ore_menu.rect": rect(["100% - 2px", 1], [1, 20], [0.220, 0.494, 0.141], layer=1)},
+        {"text@ore_menu.slot_label": {"anchor_from": "center", "anchor_to": "center", "offset": [0, press - 1], "color": [1, 1, 1], "shadow": True, "$source": "(#hover_text - '§o')"}}
+    ]}
+d["primary_face"] = primary_face(0, [0.220, 0.494, 0.141])
+d["primary_face_hover"] = primary_face(0, [0.153, 0.357, 0.102])
+d["primary_face_pressed"] = primary_face(2, [0.220, 0.494, 0.141])
 d["primary"] = {"type": "panel", "size": [237, 22], "controls": [
     {"button@ore_menu.slot_button": {"controls": [
         {"default@ore_menu.primary_face": {}},
-        {"hover@ore_menu.primary_face": {"$face_color": [0.153, 0.357, 0.102]}},
-        {"pressed@ore_menu.primary_face": {"$press": 2}},
+        {"hover@ore_menu.primary_face_hover": {}},
+        {"pressed@ore_menu.primary_face_pressed": {}},
         {"locked@ore_menu.empty": {}}
     ]}}
 ]}
 
-def at(name, template, index, offset, size):
-    return {name: {"type": "panel", "size": size, "offset": offset, **TL, "layer": 3, "collection_name": "container_items",
-                   "controls": [{f"part@ore_menu.{template}": {"collection_index": index}}]}}
 
 content = [
     at("banner", "banner", SLOT_BANNER, [126, 25], [253, 18]),
@@ -133,11 +140,10 @@ content = [
 ] + [at(f"row_{i}", "row", SLOT_ROW + i, [134, 96 + i * 19], [237, 18]) for i in range(ROWS)] + [
     at("primary", "primary", SLOT_PRIMARY, [134, 188], [237, 22])
 ]
-title = {"title": {"type": "panel", "size": [340, 18], "offset": [22, 1], **TL, "layer": 3, "collection_name": "container_items", "controls": [
-    {"text": {"type": "panel", "size": [340, 18], "collection_index": SLOT_TITLE, "controls": [
-        {"label@ore_menu.slot_label": {"anchor_from": "center", "anchor_to": "center", "color": [0.192, 0.196, 0.200]}}
-    ]}}
-]}}
+d["title_text"] = {"type": "panel", "size": [340, 18], "controls": [
+    {"label@ore_menu.slot_label": {"anchor_from": "center", "anchor_to": "center", "color": [0.192, 0.196, 0.200]}}
+]}
+title = at("title", "title_text", SLOT_TITLE, [22, 1], [340, 18])
 d["window"] = {"type": "panel", "size": [384, 216], "layer": 2, "controls": [
     {"outline@ore_menu.rect": rect(["100%", "100%"], None, [0.082, 0.082, 0.086], layer=1)},
     {"title_face@ore_menu.rect": rect([382, 18], [1, 1], [0.902, 0.910, 0.922], layer=2)},
@@ -155,7 +161,7 @@ d["overlay"] = {"type": "panel", "size": ["100%", "100%"], "layer": 1, "$ore_men
         {"entity_ui_hide_vanilla": {"type": "panel", "size": [0, 0], "property_bag": {"#entity_ui_vanilla_visible": False}}},
         {"cover": {"type": "input_panel", "modal": True, "size": ["100%", "100%"], "layer": 1,
             # Escape (and back on phones) closes the window: the modal panel takes it otherwise
-            "button_mappings": [{"from_button_id": "button.menu_cancel", "to_button_id": "button.menu_exit", "mapping_type": "global"}],
+            "button_mappings": [{"from_button_id": "button.menu_cancel", "to_button_id": "button.menu_exit", "mapping_type": "global", "consume_event": True}],
             "controls": [
                 {"sync_grid": {"type": "grid", "size": [162, 108], "grid_rescaling_type": "horizontal", "maximum_grid_items": 54,
                                "collection_name": "container_items", "grid_item_template": "ore_menu.empty_cell"}},
