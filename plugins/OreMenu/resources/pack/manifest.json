@@ -4,14 +4,14 @@
     "name": "OreMenu",
     "description": "The menu window of OreMenu",
     "uuid": "56a099d7-64fd-44dd-91be-b8665baaa331",
-    "version": [0, 1, 0],
+    "version": [0, 1, 1],
     "min_engine_version": [1, 21, 0]
   },
   "modules": [
     {
       "type": "resources",
       "uuid": "5b098f45-2fdf-44f6-8fc2-d34080283c21",
-      "version": [0, 1, 0]
+      "version": [0, 1, 1]
     }
   ]
 }
