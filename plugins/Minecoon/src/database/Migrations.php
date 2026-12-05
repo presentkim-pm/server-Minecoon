@@ -36,6 +36,30 @@ final class Migrations{
             1 => static function(Transaction $tx) use ($tables) : Generator{
                 yield from $tx->createMissing($tables->islands, $tables->wallets, $tables->nodes, $tables->facilities);
             },
+            // M3: the ranking. One DDL a step, and safe to run twice (a new database has the columns from step 1)
+            2 => static function(Transaction $tx) : Generator{
+                yield from self::addColumn($tx, "islands", "score", "DOUBLE NOT NULL DEFAULT 0");
+            },
+            3 => static function(Transaction $tx) : Generator{
+                yield from self::addColumn($tx, "islands", "owner_name", "VARCHAR(32) NOT NULL DEFAULT ''");
+            },
         ];
+    }
+
+    /**
+     * Adds the column if the table does not have it yet. MySQL commits an ALTER TABLE at once, so a step that stopped
+     * after it runs again at the next start and must not fail then.
+     *
+     * @return Generator<mixed, mixed, mixed, void>
+     */
+    private static function addColumn(Transaction $tx, string $table, string $column, string $definition) : Generator{
+        $found = yield from $tx->raw([
+            "sqlite" => "SELECT 1 FROM pragma_table_info('$table') WHERE name = '$column'",
+            "mysql" => "SELECT 1 FROM information_schema.COLUMNS "
+                . "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '$table' AND COLUMN_NAME = '$column'"
+        ])->fetchAll();
+        if($found === []){
+            yield from $tx->raw("ALTER TABLE $table ADD COLUMN $column $definition")->run();
+        }
     }
 }

@@ -8,13 +8,19 @@ use Generator;
 use kim\present\bignumber\BigNumber;
 use kim\present\libdb\Database;
 use kim\present\libdb\DatabaseConfig;
+use kim\present\libdb\Transaction;
 use kim\present\minecoon\database\Migrations;
 use kim\present\minecoon\database\Tables;
+use kim\present\minecoon\island\Currencies;
 use kim\present\minecoon\island\FacilityState;
 use kim\present\minecoon\island\Island;
 use kim\present\minecoon\island\IslandRepository;
+use kim\present\minecoon\island\RankEntry;
+use kim\present\minecoon\island\RankingKind;
 use kim\present\minecoon\tests\GeneratorRunner;
 use PHPUnit\Framework\TestCase;
+
+use function array_map;
 
 /** Runs the repository on an in-memory SQLite database, synchronously (libdb's direct executor). */
 final class IslandRepositoryTest extends TestCase{
@@ -34,7 +40,60 @@ final class IslandRepositoryTest extends TestCase{
 
     public function testMigrationsAreIdempotent() : void{
         $tables = new Tables();
-        self::assertSame(1, self::await($this->db->migrate(Migrations::OWNER, Migrations::steps($tables))));
+        self::assertSame(3, self::await($this->db->migrate(Migrations::OWNER, Migrations::steps($tables))));
+    }
+
+    public function testRankingColumnsAreAddedToAnOldDatabase() : void{
+        $db = Database::createDirect(DatabaseConfig::sqlite(":memory:"));
+        try{
+            $tables = new Tables();
+            // a database at version 1 from before the ranking columns: its step 1 made the islands table without them
+            self::await($db->migrate(Migrations::OWNER, [1 => static function(Transaction $tx) use ($tables) : Generator{
+                yield from $tx->createMissing($tables->wallets, $tables->nodes, $tables->facilities);
+                yield from $tx->raw("CREATE TABLE islands (id INTEGER PRIMARY KEY AUTOINCREMENT, owner VARCHAR(36) NOT NULL UNIQUE, "
+                    . "created_at BIGINT NOT NULL, saved_at BIGINT NOT NULL, prestige INTEGER NOT NULL DEFAULT 0)")->run();
+                yield from $tx->raw("INSERT INTO islands (owner, created_at, saved_at) VALUES ('old', 1, 1)")->run();
+            }]));
+            self::assertSame(3, self::await($db->migrate(Migrations::OWNER, Migrations::steps($tables))));
+
+            $old = self::await((new IslandRepository($db, $tables))->load("old"));
+            self::assertInstanceOf(Island::class, $old);
+            self::assertSame("", $old->getOwnerName());
+        }finally{
+            $db->close();
+        }
+    }
+
+    public function testRanking() : void{
+        $islands = [];
+        foreach(["a" => [5000, 0], "b" => [20, 2], "c" => [0, 0], "d" => [1.5e300, 1]] as $owner => [$earned, $prestige]){
+            $island = self::await($this->repository->create($owner));
+            self::assertInstanceOf(Island::class, $island);
+            $island->add(Currencies::EARNED_TOTAL, $earned);
+            $island->setPrestige($prestige);
+            $island->setOwnerName("player-$owner");
+            $islands[] = $island;
+        }
+        self::await($this->repository->save($islands));
+
+        $earned = $this->top(RankingKind::EARNED, 3);
+        self::assertSame(["player-d", "player-a", "player-b"], array_map(static fn(RankEntry $e) : string => $e->ownerName, $earned));
+        self::assertEqualsWithDelta(1.5e300, $earned[0]->getEarned()->toFloat(), 1e290);
+        self::assertEqualsWithDelta(5000.0, $earned[1]->getEarned()->toFloat(), 1e-6);
+
+        $prestige = $this->top(RankingKind::PRESTIGE, 10);
+        self::assertSame(["player-b", "player-d", "player-a", "player-c"], array_map(static fn(RankEntry $e) : string => $e->ownerName, $prestige));
+        self::assertTrue($prestige[3]->getEarned()->isZero());
+    }
+
+    /** @return list<RankEntry> */
+    private function top(RankingKind $kind, int $limit) : array{
+        $entries = [];
+        foreach((array) self::await($this->repository->top($kind, $limit)) as $entry){
+            self::assertInstanceOf(RankEntry::class, $entry);
+            $entries[] = $entry;
+        }
+        return $entries;
     }
 
     public function testUnknownOwnerHasNoIsland() : void{

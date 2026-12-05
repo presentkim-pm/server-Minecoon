@@ -31,8 +31,21 @@ final class Island{
         private readonly string $owner,
         private readonly int $createdAt,
         private int $savedAt,
-        private int $prestige = 0
+        private int $prestige = 0,
+        private string $ownerName = ""
     ){}
+
+    /** Name of the owner the last time they opened the island, for the ranking. Empty before that. */
+    public function getOwnerName() : string{
+        return $this->ownerName;
+    }
+
+    public function setOwnerName(string $name) : void{
+        if($this->ownerName !== $name){
+            $this->ownerName = $name;
+            $this->dirty = true;
+        }
+    }
 
     public function getId() : int{
         return $this->id;

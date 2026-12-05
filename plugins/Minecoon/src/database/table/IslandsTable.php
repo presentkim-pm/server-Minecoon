@@ -25,6 +25,10 @@ final class IslandsTable extends Table{
     public readonly Column $savedAt;
     /** @var Column<int> */
     public readonly Column $prestige;
+    /** @var Column<float> log10(1 + coins earned by selling in every run), for the ranking */
+    public readonly Column $score;
+    /** @var Column<string> name of the owner when the island was last saved, for the ranking */
+    public readonly Column $ownerName;
 
     public function __construct(){
         parent::__construct("islands");
@@ -33,5 +37,7 @@ final class IslandsTable extends Table{
         $this->createdAt = $this->long("created_at");
         $this->savedAt = $this->long("saved_at");
         $this->prestige = $this->integer("prestige")->default(0);
+        $this->score = $this->double("score")->default(0.0);
+        $this->ownerName = $this->varchar("owner_name", 32)->default("");
     }
 }

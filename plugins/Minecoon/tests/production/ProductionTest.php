@@ -125,7 +125,7 @@ final class ProductionTest extends TestCase{
         self::assertTrue($production->sellAll($island)->equals(20));
         self::assertTrue($island->get(Currencies::COIN)->equals(21));
         self::assertTrue($island->get(Currencies::resource("oak_log"))->isZero());
-        self::assertSame([Currencies::COIN, Currencies::EARNED], array_keys($island->getWallet()));
+        self::assertSame([Currencies::COIN, Currencies::EARNED, Currencies::EARNED_TOTAL], array_keys($island->getWallet()));
         self::assertTrue($island->get(Currencies::EARNED)->equals(20)); // the coin that was not sold is not earned
     }
 

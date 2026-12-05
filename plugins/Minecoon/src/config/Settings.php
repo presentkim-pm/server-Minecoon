@@ -61,6 +61,7 @@ final readonly class Settings{
             "nodes" => ["name" => "nodes", "aliases" => ["노드"], "permission" => "true"],
             "seeds" => ["name" => "seeds", "aliases" => ["씨앗"], "permission" => "true"],
             "rebirth" => ["name" => "rebirth", "aliases" => ["환생"], "permission" => "true"],
+            "ranking" => ["name" => "ranking", "aliases" => ["순위"], "permission" => "true"],
             "help" => ["name" => "help", "aliases" => ["도움말", "?"], "permission" => "true"]
         ]
     ];
