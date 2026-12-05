@@ -45,7 +45,9 @@ final readonly class NodeConfig{
             "copper_growth" => ["ring" => 2, "type" => "additive", "requires" => ["copper"], "targets" => ["copper_mine"], "value" => 0.1, "max-level" => 10, "cost" => 6000, "cost-growth" => 1.45],
             "iron" => ["ring" => 2, "type" => "unlock", "requires" => ["copper"], "max-level" => 1, "cost" => 50000],
             "iron_growth" => ["ring" => 2, "type" => "additive", "requires" => ["iron"], "targets" => ["iron_mine"], "value" => 0.1, "max-level" => 10, "cost" => 25000, "cost-growth" => 1.45],
-            "deep_mining" => ["ring" => 2, "type" => "multiplier", "requires" => ["iron_growth"], "targets" => ["stone_mine", "coal_mine", "copper_mine", "iron_mine"], "value" => 2, "max-level" => 1, "cost" => 200000]
+            "deep_mining" => ["ring" => 2, "type" => "multiplier", "requires" => ["iron_growth"], "targets" => ["stone_mine", "coal_mine", "copper_mine", "iron_mine"], "value" => 2, "max-level" => 1, "cost" => 200000],
+            "area_2" => ["ring" => 1, "type" => "area", "requires" => ["clearing"], "value" => 32, "max-level" => 1, "cost" => 500],
+            "area_3" => ["ring" => 2, "type" => "area", "requires" => ["area_2"], "value" => 48, "max-level" => 1, "cost" => 20000]
         ]
     ];
 

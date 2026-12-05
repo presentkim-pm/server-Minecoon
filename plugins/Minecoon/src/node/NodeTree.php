@@ -17,6 +17,8 @@ use kim\present\minecoon\production\FacilityDefinition;
 use kim\present\minecoon\production\ProductionModifier;
 use kim\present\minecoon\production\ResourceDefinition;
 
+use function max;
+
 /**
  * The upgrade tree of the islands: what a node costs, whether an island can buy it, and the bonuses of the nodes an
  * island has, as the {@link ProductionModifier} of the production.
@@ -154,5 +156,19 @@ final readonly class NodeTree implements ProductionModifier{
             }
         }
         return false;
+    }
+
+    /**
+     * Side in blocks of the square area the island can build in: the largest area node it has, at least the base.
+     */
+    public function getAreaSize(Island $island, int $base) : int{
+        $size = $base;
+        foreach($island->getNodes() as $id => $level){
+            $node = $this->config->nodes[$id] ?? null;
+            if($node !== null && $node->type === NodeType::AREA && $level > 0){
+                $size = max($size, (int) $node->value);
+            }
+        }
+        return $size;
     }
 }

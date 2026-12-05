@@ -11,7 +11,6 @@ declare(strict_types=1);
 namespace kim\present\minecoon\island;
 
 use kim\present\minecoon\Main;
-use kim\present\minecoon\world\IslandGenerator;
 use pocketmine\event\block\BlockBreakEvent;
 use pocketmine\event\block\BlockPlaceEvent;
 use pocketmine\event\Listener;
@@ -21,6 +20,8 @@ use pocketmine\player\Player;
 use pocketmine\world\World;
 use SOFe\AwaitGenerator\Await;
 use Throwable;
+
+use function intdiv;
 
 final readonly class IslandListener implements Listener{
     public function __construct(private Main $plugin){}
@@ -66,7 +67,7 @@ final readonly class IslandListener implements Listener{
         if($opened->island->getOwner() !== $player->getUniqueId()->toString()){
             return false;
         }
-        $half = IslandGenerator::HALF_SIZE;
+        $half = intdiv($this->plugin->getAreaSize($opened->island), 2);
         $x = $pos->getFloorX();
         $z = $pos->getFloorZ();
         if($x < -$half || $x >= $half || $z < -$half || $z >= $half){

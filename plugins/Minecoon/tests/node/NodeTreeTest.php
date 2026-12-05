@@ -38,7 +38,7 @@ final class NodeTreeTest extends TestCase{
         $config = NodeConfig::load($reader, self::FACILITIES);
         self::assertSame([], $reader->getWarnings());
         $ring1 = array_filter($config->nodes, static fn(NodeDefinition $node) : bool => $node->ring <= 1);
-        self::assertCount(10, $ring1);
+        self::assertCount(11, $ring1);
     }
 
     public function testDefaultFacilitiesUnlockWithDefaultNodes() : void{
@@ -124,5 +124,15 @@ final class NodeTreeTest extends TestCase{
         $tree->buy($island, "clearing");
         self::assertSame(NodeBuyResult::BOUGHT, $tree->buy($island, "mining"));
         self::assertSame(BuyResult::BOUGHT, $production->buy($island, "stone_mine"));
+    }
+
+    public function testAreaSize() : void{
+        $tree = self::tree();
+        $island = self::island();
+        self::assertSame(16, $tree->getAreaSize($island, 16));
+        $island->setNodeLevel("area_3", 1);
+        $island->setNodeLevel("area_2", 1);
+        self::assertSame(48, $tree->getAreaSize($island, 16));
+        self::assertSame(64, $tree->getAreaSize($island, 64));
     }
 }

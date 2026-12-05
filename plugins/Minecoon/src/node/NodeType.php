@@ -28,4 +28,6 @@ enum NodeType : string{
     case OFFLINE_EFFICIENCY = "offline-efficiency";
     /** The storage is sold by itself, every few seconds and when the island opens. No value. */
     case AUTO_SELL = "auto-sell";
+    /** The buildable area of the island becomes value × value blocks (the largest one bought counts) */
+    case AREA = "area";
 }
