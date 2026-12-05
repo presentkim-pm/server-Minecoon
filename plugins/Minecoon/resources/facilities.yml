@@ -10,6 +10,18 @@ manual-harvest:
   # 캔 블록이 다시 생기기까지 걸리는 시간(초) / Seconds before a harvested block comes back
   regrow: 5
 
+# 섬이 닫혀 있는 동안의 생산(오프라인 정산). 노드로 늘릴 수 있습니다
+# Production while the island is closed (offline progress). Nodes raise both
+offline:
+  # 쳐주는 최대 시간 / Hours at most
+  max-hours: 8
+  # 생산 효율(0~1) / Share of the production made (0 to 1)
+  efficiency: 0.5
+
+# 자동 판매 노드가 창고를 파는 간격(초) / Seconds between two sales of the auto-sell node
+auto-sell:
+  interval: 10
+
 # 자원: 판매 가격(코인)과 직접 캐면 이 자원을 주는 블록
 # Resources: price in coins, and the blocks that give the resource when harvested
 resources:

@@ -76,6 +76,17 @@ final readonly class Production{
         }
     }
 
+    /**
+     * Adds resources to the storage of the island.
+     *
+     * @param array<string, BigNumber> $resources resource id => amount
+     */
+    public function addResources(Island $island, array $resources) : void{
+        foreach($resources as $resource => $amount){
+            $island->add(Currencies::resource($resource), $amount);
+        }
+    }
+
     /** Adds what a player gets for breaking a block of the resource. */
     public function harvest(Island $island, ResourceDefinition $resource) : void{
         if($this->config->harvestAmount > 0){

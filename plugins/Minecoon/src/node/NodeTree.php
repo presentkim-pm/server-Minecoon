@@ -130,13 +130,29 @@ final readonly class NodeTree implements ProductionModifier{
     }
 
     public function getPriceMultiplier(Island $island, ResourceDefinition $resource) : float{
-        $bonus = 0.0;
+        return 1.0 + $this->sum($island, NodeType::PRICE);
+    }
+
+    /** Sum of value × level of the nodes of the type the island has */
+    public function sum(Island $island, NodeType $type) : float{
+        $sum = 0.0;
         foreach($island->getNodes() as $id => $level){
             $node = $this->config->nodes[$id] ?? null;
-            if($node !== null && $node->type === NodeType::PRICE){
-                $bonus += $node->value * $level;
+            if($node !== null && $node->type === $type){
+                $sum += $node->value * $level;
             }
         }
-        return 1.0 + $bonus;
+        return $sum;
+    }
+
+    /** Whether the island has a node of the type */
+    public function has(Island $island, NodeType $type) : bool{
+        foreach($island->getNodes() as $id => $level){
+            $node = $this->config->nodes[$id] ?? null;
+            if($node !== null && $node->type === $type && $level > 0){
+                return true;
+            }
+        }
+        return false;
     }
 }

@@ -10,6 +10,7 @@ use kim\present\minecoon\island\FacilityState;
 use kim\present\minecoon\island\Island;
 use kim\present\minecoon\node\NodeBuyResult;
 use kim\present\minecoon\node\NodeConfig;
+use kim\present\minecoon\node\NodeDefinition;
 use kim\present\minecoon\node\NodeState;
 use kim\present\minecoon\node\NodeTree;
 use kim\present\minecoon\production\BuyResult;
@@ -36,10 +37,8 @@ final class NodeTreeTest extends TestCase{
         $reader = ConfigReader::fromArray($data);
         $config = NodeConfig::load($reader, self::FACILITIES);
         self::assertSame([], $reader->getWarnings());
-        self::assertCount(10, $config->nodes);
-        foreach($config->nodes as $node){
-            self::assertLessThanOrEqual(1, $node->ring);
-        }
+        $ring1 = array_filter($config->nodes, static fn(NodeDefinition $node) : bool => $node->ring <= 1);
+        self::assertCount(10, $ring1);
     }
 
     public function testDefaultFacilitiesUnlockWithDefaultNodes() : void{

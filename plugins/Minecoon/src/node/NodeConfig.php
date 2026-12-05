@@ -60,6 +60,17 @@ final readonly class NodeConfig{
             "synergy" => [
                 "ring" => 1, "type" => "synergy", "requires" => ["sharp_axe", "hard_pickaxe"], "targets" => ["*"],
                 "value" => 0.01, "max-level" => 1, "cost" => 5000
+            ],
+            "auto_sell" => [
+                "ring" => 2, "type" => "auto-sell", "requires" => ["trade"], "max-level" => 1, "cost" => 3000
+            ],
+            "long_shift" => [
+                "ring" => 2, "type" => "offline-hours", "requires" => ["trade"],
+                "value" => 2, "max-level" => 4, "cost" => 1500, "cost-growth" => 1.5
+            ],
+            "night_shift" => [
+                "ring" => 2, "type" => "offline-efficiency", "requires" => ["long_shift"],
+                "value" => 0.1, "max-level" => 5, "cost" => 2000, "cost-growth" => 1.5
             ]
         ]
     ];
