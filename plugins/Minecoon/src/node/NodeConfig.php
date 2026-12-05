@@ -1,0 +1,172 @@
+<?php
+
+/**
+ * @author  PresentKim (debe3721@gmail.com)
+ * @link    https://github.com/presentkim-pm/server-Minecoon
+ * @license https://opensource.org/licenses/MIT MIT License
+ */
+
+declare(strict_types=1);
+
+namespace kim\present\minecoon\node;
+
+use kim\present\configreader\ConfigReader;
+
+use function count;
+use function implode;
+use function in_array;
+use function is_array;
+
+/** The upgrade tree of nodes.yml. */
+final readonly class NodeConfig{
+    public const string FILE = "nodes.yml";
+
+    /** The content of resources/nodes.yml, used when the file of the server has no nodes at all. */
+    public const array DEFAULTS = [
+        "nodes" => [
+            "clearing" => [
+                "ring" => 0, "type" => "unlock", "requires" => [], "max-level" => 1, "cost" => 0, "start" => true
+            ],
+            "oak_growth" => [
+                "ring" => 1, "type" => "additive", "requires" => ["clearing"], "targets" => ["oak_lumber"],
+                "value" => 0.1, "max-level" => 10, "cost" => 10, "cost-growth" => 1.15
+            ],
+            "trade" => [
+                "ring" => 1, "type" => "price", "requires" => ["clearing"],
+                "value" => 0.05, "max-level" => 10, "cost" => 25, "cost-growth" => 1.2
+            ],
+            "mining" => [
+                "ring" => 1, "type" => "unlock", "requires" => ["clearing"], "max-level" => 1, "cost" => 40
+            ],
+            "sharp_axe" => [
+                "ring" => 1, "type" => "multiplier", "requires" => ["oak_growth"], "targets" => ["oak_lumber"],
+                "value" => 2, "max-level" => 1, "cost" => 150
+            ],
+            "stone_growth" => [
+                "ring" => 1, "type" => "additive", "requires" => ["mining"], "targets" => ["stone_mine"],
+                "value" => 0.1, "max-level" => 10, "cost" => 30, "cost-growth" => 1.15
+            ],
+            "coal" => [
+                "ring" => 1, "type" => "unlock", "requires" => ["mining"], "max-level" => 1, "cost" => 250
+            ],
+            "coal_growth" => [
+                "ring" => 1, "type" => "additive", "requires" => ["coal"], "targets" => ["coal_mine"],
+                "value" => 0.1, "max-level" => 10, "cost" => 150, "cost-growth" => 1.15
+            ],
+            "hard_pickaxe" => [
+                "ring" => 1, "type" => "multiplier", "requires" => ["stone_growth", "coal_growth"],
+                "targets" => ["stone_mine", "coal_mine"], "value" => 2, "max-level" => 1, "cost" => 600
+            ],
+            "synergy" => [
+                "ring" => 1, "type" => "synergy", "requires" => ["sharp_axe", "hard_pickaxe"], "targets" => ["*"],
+                "value" => 0.01, "max-level" => 1, "cost" => 1500
+            ]
+        ]
+    ];
+
+    /** @param array<string, NodeDefinition> $nodes in the order of the file */
+    public function __construct(
+        public array $nodes
+    ){}
+
+    /**
+     * @param list<string> $facilities ids of the facilities, to check the targets
+     */
+    public static function load(ConfigReader $reader, array $facilities) : self{
+        if(!is_array($reader->get("nodes"))){
+            $reader = ConfigReader::fromArray(self::DEFAULTS, $reader->getPath());
+        }
+        $section = $reader->section("nodes");
+        $types = [];
+        foreach(NodeType::cases() as $case){
+            $types[] = $case->value;
+        }
+
+        $nodes = [];
+        foreach($section->getKeys() as $id){
+            $node = $section->section($id);
+            $type = NodeType::from($node->choice("type", $types, NodeType::UNLOCK->value));
+            $targets = $node->stringList("targets");
+            foreach($targets as $target){
+                if($target !== NodeDefinition::ALL && !in_array($target, $facilities, true)){
+                    $node->warn("targets", "has \"$target\" that is not a facility");
+                }
+            }
+            $nodes[$id] = new NodeDefinition(
+                $id,
+                $node->int("ring", 1, min: 0),
+                $type,
+                $node->stringList("requires"),
+                $targets,
+                $node->float("value", 0.0, min: 0.0),
+                $node->int("max-level", 1, min: 1),
+                $node->float("cost", 10.0, min: 0.0),
+                $node->float("cost-growth", 1.15, min: 1.0),
+                $node->bool("start", false)
+            );
+        }
+
+        // requirements must name nodes, and every node must be reachable from a root
+        foreach($nodes as $id => $node){
+            $known = [];
+            foreach($node->requires as $required){
+                if(isset($nodes[$required]) && $required !== $id){
+                    $known[] = $required;
+                }else{
+                    $section->section($id)->warn("requires", "has \"$required\" that is not another node, ignoring it");
+                }
+            }
+            if(count($known) !== count($node->requires)){
+                $nodes[$id] = new NodeDefinition(
+                    $node->id, $node->ring, $node->type, $known, $node->targets, $node->value,
+                    $node->maxLevel, $node->cost, $node->costGrowth, $node->start
+                );
+            }
+        }
+        $unreachable = self::findUnreachable($nodes);
+        if($unreachable !== []){
+            $section->warn(implode(", ", $unreachable), "cannot be reached from a node without requirements, ignoring");
+            foreach($unreachable as $id){
+                unset($nodes[$id]);
+            }
+        }
+        return new self($nodes);
+    }
+
+    /**
+     * @param array<string, NodeDefinition> $nodes
+     *
+     * @return list<string>
+     */
+    private static function findUnreachable(array $nodes) : array{
+        $reached = [];
+        foreach($nodes as $id => $node){
+            if($node->requires === []){
+                $reached[$id] = true;
+            }
+        }
+        do{
+            $changed = false;
+            foreach($nodes as $id => $node){
+                if(isset($reached[$id])){
+                    continue;
+                }
+                foreach($node->requires as $required){
+                    if(isset($reached[$required])){
+                        $reached[$id] = true;
+                        $changed = true;
+                        break;
+                    }
+                }
+            }
+        }while($changed);
+
+        $unreachable = [];
+        foreach($nodes as $id => $node){
+            if(!isset($reached[$id])){
+                $unreachable[] = (string) $id;
+            }
+        }
+        return $unreachable;
+    }
+}

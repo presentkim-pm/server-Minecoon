@@ -1,0 +1,142 @@
+<?php
+
+/**
+ * @author  PresentKim (debe3721@gmail.com)
+ * @link    https://github.com/presentkim-pm/server-Minecoon
+ * @license https://opensource.org/licenses/MIT MIT License
+ */
+
+declare(strict_types=1);
+
+namespace kim\present\minecoon\node;
+
+use kim\present\bignumber\BigNumber;
+use kim\present\minecoon\island\Currencies;
+use kim\present\minecoon\island\Island;
+use kim\present\minecoon\production\FacilityDefinition;
+use kim\present\minecoon\production\ProductionModifier;
+use kim\present\minecoon\production\ResourceDefinition;
+
+/**
+ * The upgrade tree of the islands: what a node costs, whether an island can buy it, and the bonuses of the nodes an
+ * island has, as the {@link ProductionModifier} of the production.
+ */
+final readonly class NodeTree implements ProductionModifier{
+    public function __construct(
+        private NodeConfig $config
+    ){}
+
+    public function getConfig() : NodeConfig{
+        return $this->config;
+    }
+
+    public function get(string $id) : ?NodeDefinition{
+        return $this->config->nodes[$id] ?? null;
+    }
+
+    /** Gives a new island the nodes marked `start`. */
+    public function initialize(Island $island) : void{
+        foreach($this->config->nodes as $node){
+            if($node->start && $island->getNodeLevel($node->id) === 0){
+                $island->setNodeLevel($node->id, 1);
+            }
+        }
+    }
+
+    public function getState(Island $island, NodeDefinition $node) : NodeState{
+        if($island->getNodeLevel($node->id) >= $node->maxLevel){
+            return NodeState::MAXED;
+        }
+        return $this->isConnected($island, $node) ? NodeState::AVAILABLE : NodeState::LOCKED;
+    }
+
+    /** Whether the node is a root or one of the nodes it requires is bought. */
+    public function isConnected(Island $island, NodeDefinition $node) : bool{
+        if($node->requires === []){
+            return true;
+        }
+        foreach($node->requires as $required){
+            if($island->getNodeLevel($required) > 0){
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Coins for the next level of the node: `cost × costGrowth^level`. */
+    public function getNextCost(Island $island, NodeDefinition $node) : BigNumber{
+        return BigNumber::of($node->cost)->multiply(BigNumber::of($node->costGrowth)->pow($island->getNodeLevel($node->id)));
+    }
+
+    public function buy(Island $island, string $id) : NodeBuyResult{
+        $node = $this->get($id);
+        if($node === null){
+            return NodeBuyResult::UNKNOWN;
+        }
+        return match($this->getState($island, $node)){
+            NodeState::MAXED => NodeBuyResult::MAXED,
+            NodeState::LOCKED => NodeBuyResult::NOT_CONNECTED,
+            NodeState::AVAILABLE => $this->pay($island, $node)
+        };
+    }
+
+    private function pay(Island $island, NodeDefinition $node) : NodeBuyResult{
+        $cost = $this->getNextCost($island, $node);
+        if(!$cost->isZero() && !$island->spend(Currencies::COIN, $cost)){
+            return NodeBuyResult::NOT_ENOUGH;
+        }
+        $island->setNodeLevel($node->id, $island->getNodeLevel($node->id) + 1);
+        return NodeBuyResult::BOUGHT;
+    }
+
+    /** Sum of the levels of every node the island has, for the synergy nodes. */
+    public function getTotalLevels(Island $island) : int{
+        $total = 0;
+        foreach($island->getNodes() as $id => $level){
+            if(isset($this->config->nodes[$id])){
+                $total += $level;
+            }
+        }
+        return $total;
+    }
+
+    public function getAdditive(Island $island, FacilityDefinition $facility) : float{
+        $additive = 0.0;
+        $total = null;
+        foreach($island->getNodes() as $id => $level){
+            $node = $this->config->nodes[$id] ?? null;
+            if($node === null || !$node->targets($facility->id)){
+                continue;
+            }
+            if($node->type === NodeType::ADDITIVE){
+                $additive += $node->value * $level;
+            }elseif($node->type === NodeType::SYNERGY){
+                $total ??= $this->getTotalLevels($island);
+                $additive += $node->value * $level * $total;
+            }
+        }
+        return $additive;
+    }
+
+    public function getMultiplier(Island $island, FacilityDefinition $facility) : float{
+        $multiplier = 1.0;
+        foreach($island->getNodes() as $id => $level){
+            $node = $this->config->nodes[$id] ?? null;
+            if($node !== null && $node->type === NodeType::MULTIPLIER && $node->targets($facility->id)){
+                $multiplier *= $node->value ** $level;
+            }
+        }
+        return $multiplier;
+    }
+
+    public function getPriceMultiplier(Island $island, ResourceDefinition $resource) : float{
+        $bonus = 0.0;
+        foreach($island->getNodes() as $id => $level){
+            $node = $this->config->nodes[$id] ?? null;
+            if($node !== null && $node->type === NodeType::PRICE){
+                $bonus += $node->value * $level;
+            }
+        }
+        return 1.0 + $bonus;
+    }
+}

@@ -122,7 +122,7 @@ final readonly class Production{
             if($amount->isZero() || $resource->price <= 0.0){
                 continue;
             }
-            $earned = $earned->add($amount->multiply($resource->price));
+            $earned = $earned->add($amount->multiply($resource->price * $this->modifier->getPriceMultiplier($island, $resource)));
             $island->set($key, BigNumber::zero());
         }
         if(!$earned->isZero()){

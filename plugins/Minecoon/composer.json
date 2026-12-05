@@ -23,6 +23,7 @@
     "php": "^8.4",
     "presentkim/big-number": "^0.1",
     "presentkim/config-reader": "^1.4",
+    "presentkim/libasynform": "^2.0",
     "presentkim/libcommand": "^3.2",
     "presentkim/libdb": "dev-main",
     "presentkim/libmultilingual": "^2.1",

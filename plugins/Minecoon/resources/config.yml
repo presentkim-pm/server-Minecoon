@@ -42,6 +42,10 @@ command:
       name: buy
       aliases: ["구매"]
       permission: "true"
+    nodes:
+      name: nodes
+      aliases: ["노드"]
+      permission: "true"
     help:
       name: help
       aliases: ["도움말", "?"]

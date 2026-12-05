@@ -14,6 +14,7 @@ use kim\present\minecoon\production\FacilityDefinition;
 use kim\present\minecoon\production\Production;
 use kim\present\minecoon\production\ProductionConfig;
 use kim\present\minecoon\production\ProductionModifier;
+use kim\present\minecoon\production\ResourceDefinition;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
@@ -80,6 +81,10 @@ final class ProductionTest extends TestCase{
 
             public function getMultiplier(Island $island, FacilityDefinition $facility) : float{
                 return 2.0;
+            }
+
+            public function getPriceMultiplier(Island $island, ResourceDefinition $resource) : float{
+                return 1.0;
             }
         };
         $production = new Production(self::config(), $modifier);

@@ -21,4 +21,8 @@ final class NoModifier implements ProductionModifier{
     public function getMultiplier(Island $island, FacilityDefinition $facility) : float{
         return 1.0;
     }
+
+    public function getPriceMultiplier(Island $island, ResourceDefinition $resource) : float{
+        return 1.0;
+    }
 }

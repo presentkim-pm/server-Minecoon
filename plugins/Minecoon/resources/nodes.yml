@@ -1,0 +1,94 @@
+# Minecoon 업그레이드 노드 트리 / Minecoon upgrade node tree
+#
+# ring: 링(0이 중앙). 표시와 정렬에 쓰입니다 / Ring (0 is the center), for display and order
+# type: unlock(해금), additive(시설 생산 +value, 가산), multiplier(시설 생산 ×value, 곱셈),
+#       synergy(가진 노드 레벨 합 1당 시설 생산 +value), price(모든 자원 판매가 +value)
+#       unlock (opens a facility whose unlock is the node), additive (production of the targets +value, summed),
+#       multiplier (production of the targets ×value), synergy (+value for each level of node the island has),
+#       price (sell price of every resource +value)
+# requires: 안쪽으로 이어진 노드. 그중 하나만 사도 살 수 있습니다. 비어 있으면 뿌리 노드
+#           Nodes connected on the inner side; one of them bought is enough. Empty for a root
+# targets: 효과를 받는 시설 id 목록, "*"는 모든 시설 / Facilities the effect applies to, "*" for all
+# value: 레벨당 효과 / Effect per level
+# cost, cost-growth: 다음 레벨 가격 = cost × cost-growth^(현재 레벨) / Next level costs cost × cost-growth^(level)
+# start: 새 섬이 처음부터 가진 노드 / Nodes a new island starts with
+
+nodes:
+  clearing:
+    ring: 0
+    type: unlock
+    requires: []
+    max-level: 1
+    cost: 0
+    start: true
+  oak_growth:
+    ring: 1
+    type: additive
+    requires: [clearing]
+    targets: [oak_lumber]
+    value: 0.1
+    max-level: 10
+    cost: 10
+    cost-growth: 1.15
+  trade:
+    ring: 1
+    type: price
+    requires: [clearing]
+    value: 0.05
+    max-level: 10
+    cost: 25
+    cost-growth: 1.2
+  mining:
+    ring: 1
+    type: unlock
+    requires: [clearing]
+    max-level: 1
+    cost: 40
+  sharp_axe:
+    ring: 1
+    type: multiplier
+    requires: [oak_growth]
+    targets: [oak_lumber]
+    value: 2
+    max-level: 1
+    cost: 150
+  stone_growth:
+    ring: 1
+    type: additive
+    requires: [mining]
+    targets: [stone_mine]
+    value: 0.1
+    max-level: 10
+    cost: 30
+    cost-growth: 1.15
+  coal:
+    ring: 1
+    type: unlock
+    requires: [mining]
+    max-level: 1
+    cost: 250
+  coal_growth:
+    ring: 1
+    type: additive
+    requires: [coal]
+    targets: [coal_mine]
+    value: 0.1
+    max-level: 10
+    cost: 150
+    cost-growth: 1.15
+  hard_pickaxe:
+    ring: 1
+    type: multiplier
+    requires: [stone_growth, coal_growth]
+    targets: [stone_mine, coal_mine]
+    value: 2
+    max-level: 1
+    cost: 600
+  synergy:
+    ring: 1
+    type: synergy
+    requires: [sharp_axe, hard_pickaxe]
+    targets: ["*"]
+    value: 0.01
+    max-level: 1
+    cost: 1500
