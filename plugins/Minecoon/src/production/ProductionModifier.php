@@ -22,4 +22,7 @@ interface ProductionModifier{
 
     /** Product of the multipliers, 1.0 for none */
     public function getMultiplier(Island $island, FacilityDefinition $facility) : float;
+
+    /** Multiplier of the sell price of the resource, 1.0 for none */
+    public function getPriceMultiplier(Island $island, ResourceDefinition $resource) : float;
 }

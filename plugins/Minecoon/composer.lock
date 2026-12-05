@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7fb7939c0b82e39df777bf16242fa916",
+    "content-hash": "f9cfb4d633845294966456c5c0da3168",
     "packages": [
         {
             "name": "adhocore/json-comment",
@@ -1088,6 +1088,46 @@
                 "source": "https://github.com/presentkim-pm/kor-string-formatter/tree/2.1.0"
             },
             "time": "2026-12-01T14:48:47+00:00"
+        },
+        {
+            "name": "presentkim/libasynform",
+            "version": "2.0.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/presentkim-pm/libasynform.git",
+                "reference": "473cc216afdd19b39adff89f873a79f96b422854"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/presentkim-pm/libasynform/zipball/473cc216afdd19b39adff89f873a79f96b422854",
+                "reference": "473cc216afdd19b39adff89f873a79f96b422854",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4",
+                "pocketmine/pocketmine-mp": "^5.0",
+                "sof3/await-generator": "^3.6.1"
+            },
+            "require-dev": {
+                "axolotl-pm/pocketmine-mp": "^5.51",
+                "phpunit/phpunit": "^12.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "kim\\present\\libasynform\\": "src/kim/present/libasynform/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Provides form classes for await-generator for axolotl-pm/PocketMine-MP",
+            "support": {
+                "issues": "https://github.com/presentkim-pm/libasynform/issues",
+                "source": "https://github.com/presentkim-pm/libasynform/tree/2.0.1"
+            },
+            "time": "2026-12-01T15:14:19+00:00"
         },
         {
             "name": "presentkim/libcommand",
@@ -2432,46 +2472,6 @@
                 "source": "https://github.com/presentkim-pm/closure-form-utils/tree/2.1.0"
             },
             "time": "2026-12-02T02:44:00+00:00"
-        },
-        {
-            "name": "presentkim/libasynform",
-            "version": "2.0.1",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/presentkim-pm/libasynform.git",
-                "reference": "473cc216afdd19b39adff89f873a79f96b422854"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/presentkim-pm/libasynform/zipball/473cc216afdd19b39adff89f873a79f96b422854",
-                "reference": "473cc216afdd19b39adff89f873a79f96b422854",
-                "shasum": ""
-            },
-            "require": {
-                "php": "^8.4",
-                "pocketmine/pocketmine-mp": "^5.0",
-                "sof3/await-generator": "^3.6.1"
-            },
-            "require-dev": {
-                "axolotl-pm/pocketmine-mp": "^5.51",
-                "phpunit/phpunit": "^12.0"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "kim\\present\\libasynform\\": "src/kim/present/libasynform/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "description": "Provides form classes for await-generator for axolotl-pm/PocketMine-MP",
-            "support": {
-                "issues": "https://github.com/presentkim-pm/libasynform/issues",
-                "source": "https://github.com/presentkim-pm/libasynform/tree/2.0.1"
-            },
-            "time": "2026-12-01T15:14:19+00:00"
         },
         {
             "name": "presentkim/phaseworld",

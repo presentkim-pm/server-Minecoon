@@ -1,0 +1,127 @@
+<?php
+
+declare(strict_types=1);
+
+namespace kim\present\minecoon\tests\node;
+
+use kim\present\configreader\ConfigReader;
+use kim\present\minecoon\island\Currencies;
+use kim\present\minecoon\island\FacilityState;
+use kim\present\minecoon\island\Island;
+use kim\present\minecoon\node\NodeBuyResult;
+use kim\present\minecoon\node\NodeConfig;
+use kim\present\minecoon\node\NodeState;
+use kim\present\minecoon\node\NodeTree;
+use kim\present\minecoon\production\BuyResult;
+use kim\present\minecoon\production\Production;
+use kim\present\minecoon\production\ProductionConfig;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Yaml\Yaml;
+
+final class NodeTreeTest extends TestCase{
+    private const array FACILITIES = ["oak_lumber", "stone_mine", "coal_mine"];
+
+    private static function tree() : NodeTree{
+        return new NodeTree(NodeConfig::load(ConfigReader::fromArray(NodeConfig::DEFAULTS), self::FACILITIES));
+    }
+
+    private static function island() : Island{
+        return new Island(1, "owner", 0, 0);
+    }
+
+    public function testDefaultFileMatchesDefaults() : void{
+        $data = Yaml::parseFile(__DIR__ . "/../../resources/" . NodeConfig::FILE);
+        self::assertSame(NodeConfig::DEFAULTS, $data);
+
+        $reader = ConfigReader::fromArray($data);
+        $config = NodeConfig::load($reader, self::FACILITIES);
+        self::assertSame([], $reader->getWarnings());
+        self::assertCount(10, $config->nodes);
+        foreach($config->nodes as $node){
+            self::assertLessThanOrEqual(1, $node->ring);
+        }
+    }
+
+    public function testDefaultFacilitiesUnlockWithDefaultNodes() : void{
+        $nodes = NodeConfig::load(ConfigReader::fromArray(NodeConfig::DEFAULTS), self::FACILITIES)->nodes;
+        foreach(ProductionConfig::load(ConfigReader::fromArray(ProductionConfig::DEFAULTS))->facilities as $facility){
+            self::assertTrue($facility->unlock === "" || isset($nodes[$facility->unlock]), $facility->id);
+        }
+    }
+
+    public function testBrokenTreeIsWarnedAndPruned() : void{
+        $reader = ConfigReader::fromArray(["nodes" => [
+            "root" => ["type" => "unlock"],
+            "child" => ["type" => "additive", "requires" => ["root", "ghost"], "targets" => ["nothing"]],
+            "island" => ["type" => "additive", "requires" => ["island2"]],
+            "island2" => ["type" => "additive", "requires" => ["island"]],
+            "wrong" => ["type" => "teleport"]
+        ]]);
+        $config = NodeConfig::load($reader, self::FACILITIES);
+        self::assertSame(["root", "child", "wrong"], array_keys($config->nodes));
+        self::assertSame(["root"], $config->nodes["child"]->requires);
+        self::assertCount(4, $reader->getWarnings()); // ghost, nothing, the cycle, teleport
+    }
+
+    public function testInitializeAndStates() : void{
+        $tree = self::tree();
+        $island = self::island();
+        $tree->initialize($island);
+        self::assertSame(1, $island->getNodeLevel("clearing"));
+
+        $config = $tree->getConfig();
+        self::assertSame(NodeState::MAXED, $tree->getState($island, $config->nodes["clearing"]));
+        self::assertSame(NodeState::AVAILABLE, $tree->getState($island, $config->nodes["oak_growth"]));
+        self::assertSame(NodeState::LOCKED, $tree->getState($island, $config->nodes["sharp_axe"]));
+    }
+
+    public function testBuy() : void{
+        $tree = self::tree();
+        $island = self::island();
+        self::assertSame(NodeBuyResult::NOT_CONNECTED, $tree->buy($island, "oak_growth"));
+        self::assertSame(NodeBuyResult::BOUGHT, $tree->buy($island, "clearing")); // free root
+        self::assertSame(NodeBuyResult::MAXED, $tree->buy($island, "clearing"));
+        self::assertSame(NodeBuyResult::UNKNOWN, $tree->buy($island, "ghost"));
+        self::assertSame(NodeBuyResult::NOT_ENOUGH, $tree->buy($island, "oak_growth"));
+
+        $island->add(Currencies::COIN, 100);
+        self::assertSame(NodeBuyResult::BOUGHT, $tree->buy($island, "oak_growth")); // 10
+        self::assertSame(NodeBuyResult::BOUGHT, $tree->buy($island, "oak_growth")); // 11.5
+        self::assertSame(2, $island->getNodeLevel("oak_growth"));
+        self::assertEqualsWithDelta(78.5, $island->get(Currencies::COIN)->toFloat(), 1e-9);
+        // one connection is enough: hard_pickaxe requires stone_growth OR coal_growth
+        $island->setNodeLevel("stone_growth", 1);
+        self::assertSame(NodeState::AVAILABLE, $tree->getState($island, $tree->getConfig()->nodes["hard_pickaxe"]));
+    }
+
+    public function testBonusesDriveProduction() : void{
+        $tree = self::tree();
+        $production = new Production(ProductionConfig::load(ConfigReader::fromArray(ProductionConfig::DEFAULTS)), $tree);
+        $island = self::island();
+        $island->setFacility("oak_lumber", new FacilityState(2, 1));
+        self::assertTrue($production->getRates($island)["oak_log"]->equals(1)); // 0.5 × 2
+
+        $island->setNodeLevel("clearing", 1);
+        $island->setNodeLevel("oak_growth", 5);   // +50%
+        $island->setNodeLevel("sharp_axe", 1);    // ×2
+        self::assertEqualsWithDelta(3.0, $production->getRates($island)["oak_log"]->toFloat(), 1e-9);
+
+        $island->setNodeLevel("synergy", 1);      // +1% × (1 + 5 + 1 + 1) levels
+        self::assertEqualsWithDelta(0.5 * 2 * 1.58 * 2, $production->getRates($island)["oak_log"]->toFloat(), 1e-9);
+
+        $island->setNodeLevel("trade", 2);        // +10% price
+        $island->add(Currencies::resource("oak_log"), 10);
+        self::assertEqualsWithDelta(11.0, $production->sellAll($island)->toFloat(), 1e-9);
+    }
+
+    public function testUnlockNodeOpensFacility() : void{
+        $tree = self::tree();
+        $production = new Production(ProductionConfig::load(ConfigReader::fromArray(ProductionConfig::DEFAULTS)), $tree);
+        $island = self::island();
+        $island->add(Currencies::COIN, 1000);
+        self::assertSame(BuyResult::LOCKED, $production->buy($island, "stone_mine"));
+        $tree->buy($island, "clearing");
+        self::assertSame(NodeBuyResult::BOUGHT, $tree->buy($island, "mining"));
+        self::assertSame(BuyResult::BOUGHT, $production->buy($island, "stone_mine"));
+    }
+}

@@ -70,6 +70,8 @@ final class IslandCommand extends BaseCommand{
         $this->addOverload((new NamedOverload($this, "buy"))
             ->addParameter(new StringParameter("facility"))
             ->setHandler($this->executeBuy(...)));
+        // /island nodes: the upgrade tree
+        $this->addOverload((new NamedOverload($this, "nodes"))->setHandler($this->executeNodes(...)));
         $this->enableHelp();
     }
 
@@ -216,6 +218,22 @@ final class IslandCommand extends BaseCommand{
             BuyResult::UNKNOWN => $this->plugin->translate("production.buy.unknown", [$id], $sender),
             BuyResult::LOCKED => $this->plugin->translate("production.buy.locked", [$name], $sender),
             BuyResult::NOT_ENOUGH => $this->plugin->translate("production.buy.notEnough", [$name, $cost], $sender)
+        });
+        return true;
+    }
+
+    /** @param array<int|string, mixed> $args */
+    private function executeNodes(CommandSender $sender, array $args, Overload $overload) : bool{
+        if(!$sender instanceof Player){
+            return true;
+        }
+        $opened = $this->getIsland($sender);
+        if($opened === null){
+            $sender->sendMessage($this->plugin->translate("island.notOpen", [], $sender));
+            return true;
+        }
+        Await::f2c(function() use ($sender, $opened) : \Generator{
+            yield from $this->plugin->getNodeForm()->open($sender, $opened);
         });
         return true;
     }

@@ -78,6 +78,11 @@ final class Main extends PluginBase{
         $this->checks["production: sold for coins"] = !$earned->isZero() && $island->get(Currencies::COIN)->equals($earned);
         $island->spend(Currencies::COIN, $island->get(Currencies::COIN)); // back to 0 for the save check below
 
+        $this->checks["nodes: starts with the root"] = $island->getNodeLevel("clearing") === 1;
+        $island->add(Currencies::COIN, 40);
+        $this->checks["nodes: mining bought"] = $minecoon->getNodeTree()->buy($island, "mining")->name === "BOUGHT";
+        $this->checks["nodes: coins spent"] = $island->get(Currencies::COIN)->isZero();
+
         $island->add(Currencies::COIN, 42);
         $id = $opened->island->getId();
         yield from $islands->close(self::OWNER);
@@ -87,6 +92,7 @@ final class Main extends PluginBase{
         $again = yield from $islands->open(self::OWNER);
         $this->checks["reopen: same island id"] = $again->island->getId() === $id;
         $this->checks["reopen: coins were saved"] = $again->island->get(Currencies::COIN)->equals(42);
+        $this->checks["reopen: nodes were saved"] = $again->island->getNodeLevel("mining") === 1;
         $this->checks["reopen: facilities were saved"] = $again->island->getFacility("oak_lumber")->count === 1;
         $this->checks["reopen: new world"] = $again->world !== $opened->world;
         yield from $islands->close(self::OWNER);

@@ -24,9 +24,13 @@ use kim\present\minecoon\command\IslandCommand;
 use kim\present\minecoon\config\Settings;
 use kim\present\minecoon\database\Migrations;
 use kim\present\minecoon\database\Tables;
+use kim\present\minecoon\island\Island;
 use kim\present\minecoon\island\IslandListener;
 use kim\present\minecoon\island\IslandManager;
 use kim\present\minecoon\island\IslandRepository;
+use kim\present\minecoon\node\NodeConfig;
+use kim\present\minecoon\node\NodeForm;
+use kim\present\minecoon\node\NodeTree;
 use kim\present\minecoon\production\HarvestListener;
 use kim\present\minecoon\production\Production;
 use kim\present\minecoon\production\ProductionConfig;
@@ -42,6 +46,8 @@ use pocketmine\world\World;
 use SOFe\AwaitGenerator\Await;
 use Throwable;
 
+use function array_keys;
+
 final class Main extends PluginBase implements TranslatorHolder{
     use MultilingualPluginTrait;
 
@@ -52,6 +58,8 @@ final class Main extends PluginBase implements TranslatorHolder{
     private Database $database;
     private IslandManager $islands;
     private Production $production;
+    private NodeTree $nodeTree;
+    private NodeForm $nodeForm;
     private bool $ready = false;
 
     protected function onLoad() : void{
@@ -65,10 +73,16 @@ final class Main extends PluginBase implements TranslatorHolder{
         $this->settings = Settings::load($reader);
         $this->saveResource(ProductionConfig::FILE);
         $productionReader = ConfigReader::fromConfig(new Config($this->getDataFolder() . ProductionConfig::FILE, Config::YAML));
-        $this->production = new Production(ProductionConfig::load($productionReader));
+        $productionConfig = ProductionConfig::load($productionReader);
+        $this->saveResource(NodeConfig::FILE);
+        $nodeReader = ConfigReader::fromConfig(new Config($this->getDataFolder() . NodeConfig::FILE, Config::YAML));
+        $this->nodeTree = new NodeTree(NodeConfig::load($nodeReader, array_keys($productionConfig->facilities)));
+        $this->nodeForm = new NodeForm($this, $this->nodeTree);
+        $this->production = new Production($productionConfig, $this->nodeTree);
         // before Database::create(), so the warnings are logged even if it throws
         $reader->logWarnings($this->getLogger());
         $productionReader->logWarnings($this->getLogger());
+        $nodeReader->logWarnings($this->getLogger());
 
         $phaseWorld = $this->getServer()->getPluginManager()->getPlugin(self::PHASE_WORLD);
         if(!$phaseWorld instanceof PhaseWorld){
@@ -111,7 +125,10 @@ final class Main extends PluginBase implements TranslatorHolder{
             $this->getServer(),
             new IslandRepository($this->database, $tables),
             $worlds,
-            $this->production->initialize(...)
+            function(Island $island) : void{
+                $this->nodeTree->initialize($island);
+                $this->production->initialize($island);
+            }
         );
 
         Await::f2c(function() use ($tables, $phaseWorld, $command) : Generator{
@@ -205,6 +222,26 @@ final class Main extends PluginBase implements TranslatorHolder{
 
     public function getProduction() : Production{
         return $this->production;
+    }
+
+    public function getNodeTree() : NodeTree{
+        return $this->nodeTree;
+    }
+
+    public function getNodeForm() : NodeForm{
+        return $this->nodeForm;
+    }
+
+    /** The name of a node in the language of the sender: `node.<id>` of the locale files, or the id itself. */
+    public function nodeName(string $node, ?CommandSender $sender = null) : string{
+        $name = $this->translate("node.$node", [], $sender);
+        return $name === "node.$node" ? $node : $name;
+    }
+
+    /** The description of a node in the language of the sender: `node.<id>.description`, or "". */
+    public function nodeDescription(string $node, ?CommandSender $sender = null) : string{
+        $description = $this->translate("node.$node.description", [], $sender);
+        return $description === "node.$node.description" ? "" : $description;
     }
 
     /** The name of a resource in the language of the sender: `resource.<id>` of the locale files, or the id itself. */
