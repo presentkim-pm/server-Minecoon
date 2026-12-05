@@ -7,6 +7,7 @@ namespace kim\present\lobby\tests;
 use kim\present\lobby\menu\ChestMenu;
 use kim\present\lobby\menu\MenuEntry;
 use kim\present\lobby\menu\MenuPage;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 
 final class MenuPageTest extends TestCase{
@@ -28,6 +29,7 @@ final class MenuPageTest extends TestCase{
         self::assertEquals(new MenuPage(""), MenuPage::fromConfig(["title" => 1, "body" => null, "primary" => "go"]));
     }
 
+    #[RequiresPhpExtension("encoding")]
     public function testSlotsOfTheWindow() : void{
         $entries = [new MenuEntry("Island", "grass", "island", "Mine"), new MenuEntry("Help", "book", "island help")];
         $primary = new MenuEntry("Go", "paper", "island");
