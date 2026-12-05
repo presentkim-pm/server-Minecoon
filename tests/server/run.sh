@@ -51,9 +51,7 @@ rm -rf "$WORK/plugins" "$WORK/data" "$WORK/build"
 mkdir -p "$WORK/plugins" "$WORK/data" "$WORK/build"
 cp "$PHARS"/*.phar "$WORK/plugins/"
 
-git clone -q --depth 1 --branch "$PHASEWORLD_VERSION" https://github.com/presentkim-pm/PhaseWorld "$WORK/build/PhaseWorld"
-composer install -q --no-dev --no-interaction --ignore-platform-req='ext-*' --working-dir="$WORK/build/PhaseWorld"
-"$PHP" -d phar.readonly=0 "$BUILDER" "$WORK/build/PhaseWorld" --out "$WORK/plugins" > /dev/null
+MINECOON_PHASEWORLD_VERSION="$PHASEWORLD_VERSION" MINECOON_BUILDER="$BUILDER" "$ROOT/tools/phaseworld.sh" "$PHP" "$WORK/plugins"
 
 "$PHP" -d phar.readonly=0 -r '
     $phar = new Phar($argv[2]);

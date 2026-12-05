@@ -13,3 +13,6 @@ vendor/
 .idea/
 .vscode/
 .DS_Store
+
+# Downloads and test servers of tools/ and tests/server/
+.work/

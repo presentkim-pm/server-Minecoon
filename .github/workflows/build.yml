@@ -16,7 +16,7 @@ on:
         type: string
         default: "8.4"
       release:
-        description: Attach the phars to the GitHub release of the tag that triggered the caller
+        description: Attach the server pack zips and the phars to the GitHub release of the tag that triggered the caller
         type: boolean
         default: false
 
@@ -145,8 +145,59 @@ jobs:
       - name: Run the plugins on axolotl-pm/PocketMine-MP
         run: tests/server/run.sh .releases
 
+  pack:
+    name: Server pack
+    needs: server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP ${{ inputs.php-version }} (composer for PhaseWorld)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ inputs.php-version }}
+          coverage: none
+          tools: composer:v2
+
+      - name: Checkout plugin builder
+        uses: actions/checkout@v4
+        with:
+          repository: presentkim-pm/plugin-template
+          ref: main
+          path: .plugin-builder
+          persist-credentials: false
+
+      - name: Download phars
+        uses: actions/download-artifact@v4
+        with:
+          pattern: "*-phar"
+          path: .releases
+          merge-multiple: true
+
+      - name: Build PhaseWorld
+        run: tools/phaseworld.sh php .releases
+
+      - name: Build the zips
+        run: |
+          version="${{ inputs.release && github.ref_name || '' }}"
+          export MINECOON_PACK_VERSION="${version:-dev-${GITHUB_SHA::7}}"
+          for os in linux windows; do
+            tools/build-pack.sh "$os" .releases .packs
+          done
+
+      - name: Start the Linux zip
+        run: tests/pack/run.sh .packs/*-linux-x64.zip
+
+      - name: Upload zips
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-pack
+          path: .packs/*.zip
+          if-no-files-found: error
+
   release:
-    needs: [ project, server ]
+    needs: [ project, server, pack ]
     if: ${{ inputs.release }}
     runs-on: ubuntu-latest
     steps:
@@ -157,11 +208,17 @@ jobs:
           path: .releases
           merge-multiple: true
 
-      - name: Attach phars to the release
+      - name: Download zips
+        uses: actions/download-artifact@v4
+        with:
+          name: server-pack
+          path: .packs
+
+      - name: Attach the zips and phars to the release
         uses: ncipollo/release-action@v1
         with:
           tag: ${{ github.ref_name }}
-          artifacts: .releases/*.phar
+          artifacts: .packs/*.zip,.releases/*.phar
           allowUpdates: true
           replacesArtifacts: true
           omitBodyDuringUpdate: true
