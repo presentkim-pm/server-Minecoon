@@ -12,7 +12,6 @@ namespace kim\present\minecoon\node;
 
 use kim\present\configreader\ConfigReader;
 
-use function array_values;
 use function count;
 use function implode;
 use function in_array;
@@ -165,9 +164,9 @@ final readonly class NodeConfig{
         $unreachable = [];
         foreach($nodes as $id => $node){
             if(!isset($reached[$id])){
-                $unreachable[] = $id;
+                $unreachable[] = (string) $id;
             }
         }
-        return array_values($unreachable);
+        return $unreachable;
     }
 }

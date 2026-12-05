@@ -11,12 +11,12 @@ declare(strict_types=1);
 namespace kim\present\minecoon\node;
 
 use Generator;
-use kim\present\libasynform\FormValidationException;
 use kim\present\libasynform\ModalForm;
 use kim\present\libasynform\SimpleForm;
 use kim\present\minecoon\island\Currencies;
 use kim\present\minecoon\island\OpenIsland;
 use kim\present\minecoon\Main;
+use pocketmine\form\FormValidationException;
 use pocketmine\player\Player;
 
 use function array_values;
@@ -40,7 +40,7 @@ final readonly class NodeForm{
     public function open(Player $player, OpenIsland $opened) : Generator{
         $island = $opened->island;
         try{
-            while($player->isConnected() && $opened->world->isLoaded()){
+            while($player->isConnected() && self::isOpen($opened)){
                 $nodes = array_values($this->tree->getConfig()->nodes);
                 $list = SimpleForm::create(
                     $this->plugin->translate("node.form.title", [self::TREE_ID], $player),
@@ -51,7 +51,7 @@ final readonly class NodeForm{
                 }
                 $choice = yield from $list->send($player);
                 $node = is_int($choice) ? ($nodes[$choice] ?? null) : null;
-                if($node === null || !$opened->world->isLoaded()){
+                if($node === null || !self::isOpen($opened)){
                     return;
                 }
 
@@ -64,13 +64,22 @@ final readonly class NodeForm{
                 if(!is_bool($buy)){
                     return; // closed
                 }
-                if($buy && $opened->world->isLoaded()){
+                if($buy && self::isOpen($opened)){
                     $player->sendMessage($this->buy($opened, $node, $player));
                 }
             }
         }catch(FormValidationException){
             // the player sent something that does not fit the form, or has another form open
         }
+    }
+
+    /**
+     * Whether the island is still open: it can close while the player looks at a form.
+     *
+     * @phpstan-impure
+     */
+    private static function isOpen(OpenIsland $opened) : bool{
+        return $opened->world->isLoaded();
     }
 
     public function buy(OpenIsland $opened, NodeDefinition $node, Player $player) : string{
