@@ -1,0 +1,14 @@
+// The sidebar of Minecoon (hud/Sidebar.php) is a list of lines: the score numbers are hidden, and a line may be wider
+// than the 100 pixels of the vanilla sidebar.
+{
+  "namespace": "scoreboard",
+
+  "scoreboard_sidebar_score": {
+    "text": "",
+    "size": [ 0, 10 ]
+  },
+
+  "scoreboard_sidebar_player": {
+    "max_size": [ 200, 10 ]
+  }
+}

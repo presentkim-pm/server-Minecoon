@@ -8,32 +8,36 @@
 
 declare(strict_types=1);
 
-namespace kim\present\lobby\menu;
+namespace kim\present\oremenu;
 
+use Closure;
 use pocketmine\event\entity\EntityTeleportEvent;
 use pocketmine\event\inventory\InventoryTransactionEvent;
 use pocketmine\event\Listener;
+use pocketmine\event\player\PlayerDeathEvent;
 use pocketmine\event\player\PlayerDropItemEvent;
 use pocketmine\event\player\PlayerInteractEvent;
 use pocketmine\event\player\PlayerItemHeldEvent;
 use pocketmine\event\player\PlayerItemUseEvent;
 use pocketmine\event\player\PlayerJoinEvent;
+use pocketmine\event\player\PlayerRespawnEvent;
 use pocketmine\item\Item;
 use pocketmine\item\StringToItemParser;
 use pocketmine\item\VanillaItems;
 use pocketmine\player\Player;
 use pocketmine\world\World;
 
-use function ltrim;
+use function array_filter;
+use function array_values;
 use function microtime;
 
 /**
- * The menu item of the lobby: given in the lobby, held in the hand there (it cannot be dropped, moved or put away, and
- * the held slot stays on it), taken away when the player leaves the lobby. Using it opens the menu.
+ * The menu item: kept in its hotbar slot in every world (it cannot be dropped, moved or put away, and it stays after a
+ * death). In the worlds where it is held, the held slot stays on it. Using it opens the menu.
  */
 final class MenuItem implements Listener{
     /** Tag of the item, so that it is told apart from a normal item of the same kind */
-    public const string TAG = "lobby_menu";
+    public const string TAG = "ore_menu";
     /** Seconds between two openings: a tap fires both the use and the interact event */
     private const float COOLDOWN = 0.5;
 
@@ -41,17 +45,15 @@ final class MenuItem implements Listener{
     private array $opened = [];
 
     /**
-     * @param \Closure(World) : bool $isLobby whether the world is the lobby
-     * @param int                    $slot    hotbar slot of the item
-     * @param list<MenuEntry>        $entries
+     * @param Closure(Player) : void $open opens the menu
+     * @param Closure(World) : bool  $held whether the hand stays on the item in the world
+     * @param int                    $slot hotbar slot of the item
      */
     public function __construct(
-        private readonly \Closure $isLobby,
-        private readonly LobbyMenu $menu,
+        private readonly Closure $open,
+        private readonly Closure $held,
         private readonly Item $item,
-        private readonly int $slot,
-        private readonly string $title,
-        private readonly array $entries
+        private readonly int $slot
     ){}
 
     /** Makes the item of the config: its kind (an item name, default compass) and its name */
@@ -66,28 +68,31 @@ final class MenuItem implements Listener{
         return $item->getNamedTag()->getTag(self::TAG) !== null;
     }
 
-    /** Runs the command of the entry as the player, like typing it */
-    public static function run(Player $player, MenuEntry $entry) : void{
-        if($player->isConnected()){
-            $player->getServer()->dispatchCommand($player, ltrim($entry->command, "/"));
-        }
+    public function getSlot() : int{
+        return $this->slot;
     }
 
-    /** Puts the item in its slot and the hand on it */
-    public function give(Player $player) : void{
-        $this->take($player);
-        $inventory = $player->getInventory();
-        $inventory->setItem($this->slot, clone $this->item);
-        $inventory->setHeldItemIndex($this->slot);
-    }
-
-    /** Removes every menu item from the inventory of the player */
-    public function take(Player $player) : void{
+    /** Puts the item in its slot, and the hand on it where it is held */
+    public function give(Player $player, ?World $world = null) : void{
         $inventory = $player->getInventory();
         foreach($inventory->getContents() as $slot => $item){
-            if(self::isMenuItem($item)){
+            if(self::isMenuItem($item) && $slot !== $this->slot){
                 $inventory->clear($slot);
             }
+        }
+        $current = $inventory->getItem($this->slot);
+        if(!self::isMenuItem($current)){
+            if(!$current->isNull()){
+                $player->getInventory()->clear($this->slot);
+                // what was in the slot goes elsewhere, or to the ground when the inventory is full
+                foreach($inventory->addItem($current) as $left){
+                    $player->getWorld()->dropItem($player->getPosition(), $left);
+                }
+            }
+            $inventory->setItem($this->slot, clone $this->item);
+        }
+        if(($this->held)($world ?? $player->getWorld())){
+            $inventory->setHeldItemIndex($this->slot);
         }
     }
 
@@ -97,34 +102,38 @@ final class MenuItem implements Listener{
             return;
         }
         $this->opened[$player->getId()] = $now;
-        $this->menu->open($player, $this->title, $this->entries);
+        ($this->open)($player);
     }
 
     /** @priority MONITOR */
     public function onJoin(PlayerJoinEvent $event) : void{
-        $player = $event->getPlayer();
-        if(($this->isLobby)($player->getWorld())){
-            $this->give($player);
-        }else{
-            $this->take($player); // saved while in the lobby, joined somewhere else
-        }
+        $this->give($event->getPlayer());
     }
 
     /** @priority MONITOR */
     public function onTeleport(EntityTeleportEvent $event) : void{
         $player = $event->getEntity();
-        $from = $event->getFrom()->getWorld();
         $to = $event->getTo()->getWorld();
-        if(!$player instanceof Player || $from === $to){
-            return;
-        }
-        if(($this->isLobby)($to)){
-            $this->give($player);
-        }elseif(($this->isLobby)($from)){
-            $this->take($player);
+        if($player instanceof Player && $event->getFrom()->getWorld() !== $to){
+            $this->give($player, $to);
         }
     }
 
+    /** The item does not drop on death; it is given back on respawn */
+    public function onDeath(PlayerDeathEvent $event) : void{
+        $event->setDrops(array_values(array_filter($event->getDrops(), static fn(Item $item) : bool => !self::isMenuItem($item))));
+    }
+
+    /** @priority MONITOR */
+    public function onRespawn(PlayerRespawnEvent $event) : void{
+        $this->give($event->getPlayer(), $event->getRespawnPosition()->getWorld());
+    }
+
+    /**
+     * Before the plugins that cancel the use, such as a protection
+     *
+     * @priority LOWEST
+     */
     public function onUse(PlayerItemUseEvent $event) : void{
         if(self::isMenuItem($event->getItem())){
             $event->cancel();
@@ -132,8 +141,13 @@ final class MenuItem implements Listener{
         }
     }
 
+    /**
+     * A tap on a block; a hit (left click) breaks blocks as usual. Before the protections
+     *
+     * @priority LOWEST
+     */
     public function onInteract(PlayerInteractEvent $event) : void{
-        if(self::isMenuItem($event->getItem())){
+        if($event->getAction() === PlayerInteractEvent::RIGHT_CLICK_BLOCK && self::isMenuItem($event->getItem())){
             $event->cancel();
             $this->open($event->getPlayer());
         }
@@ -155,10 +169,10 @@ final class MenuItem implements Listener{
         }
     }
 
-    /** In the lobby, the hand stays on the menu item */
+    /** Where the item is held, the hand stays on it */
     public function onHeld(PlayerItemHeldEvent $event) : void{
         $player = $event->getPlayer();
-        if($event->getSlot() !== $this->slot && ($this->isLobby)($player->getWorld())
+        if($event->getSlot() !== $this->slot && ($this->held)($player->getWorld())
             && self::isMenuItem($player->getInventory()->getItem($this->slot))){
             $event->cancel();
         }

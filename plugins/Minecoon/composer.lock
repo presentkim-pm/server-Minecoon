@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b73fdd8b877d72b7db333ad4c1861a26",
+    "content-hash": "44b391af9748535c40abdac1ea9d0047",
     "packages": [
         {
             "name": "adhocore/json-comment",
@@ -2512,6 +2512,56 @@
             "time": "2026-12-02T02:44:00+00:00"
         },
         {
+            "name": "presentkim/ore-menu",
+            "version": "dev-claude/project-thread-c6owe5",
+            "dist": {
+                "type": "path",
+                "url": "../OreMenu",
+                "reference": "5c4e33f601a0ef7f96b36df023071837bcc379b4"
+            },
+            "require": {
+                "php": "^8.4",
+                "presentkim/resourcepack-register": "^2.2"
+            },
+            "require-dev": {
+                "axolotl-pm/pocketmine-mp": "^5.51",
+                "phpstan/phpstan": "^2.1",
+                "phpstan/phpstan-phpunit": "^2.0",
+                "phpstan/phpstan-strict-rules": "^2.0",
+                "phpunit/phpunit": "^12.0"
+            },
+            "type": "project",
+            "autoload": {
+                "psr-4": {
+                    "kim\\present\\oremenu\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "kim\\present\\oremenu\\tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ],
+                "analyse": [
+                    "phpstan analyse --no-progress"
+                ],
+                "build": [
+                    "@php -d phar.readonly=0 ../../.plugin-builder/build/build-plugin.php . --out ../../.releases"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "A menu item that opens a menu window in the Bedrock style (InvUI), whose tabs other plugins add, for axolotl-pm/PocketMine-MP",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
             "name": "presentkim/phaseworld",
             "version": "3.0.2",
             "source": {
@@ -3844,7 +3894,8 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
-        "presentkim/libdb": 20
+        "presentkim/libdb": 20,
+        "presentkim/ore-menu": 20
     },
     "prefer-stable": false,
     "prefer-lowest": false,

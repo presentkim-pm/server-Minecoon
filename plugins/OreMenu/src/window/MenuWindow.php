@@ -8,8 +8,11 @@
 
 declare(strict_types=1);
 
-namespace kim\present\lobby\menu;
+namespace kim\present\oremenu\window;
 
+use Closure;
+use kim\present\oremenu\page\Page;
+use kim\present\oremenu\page\Tab;
 use pocketmine\entity\Entity;
 use pocketmine\event\inventory\InventoryCloseEvent;
 use pocketmine\event\inventory\InventoryTransactionEvent;
@@ -18,8 +21,6 @@ use pocketmine\event\player\PlayerQuitEvent;
 use pocketmine\event\server\DataPacketReceiveEvent;
 use pocketmine\inventory\Inventory;
 use pocketmine\inventory\transaction\action\SlotChangeAction;
-use pocketmine\item\StringToItemParser;
-use pocketmine\item\VanillaItems;
 use pocketmine\nbt\tag\CompoundTag;
 use pocketmine\network\mcpe\cache\StaticPacketCache;
 use pocketmine\network\mcpe\NetworkSession;
@@ -35,33 +36,45 @@ use pocketmine\network\mcpe\protocol\types\inventory\WindowTypes;
 use pocketmine\player\Player;
 use pocketmine\plugin\Plugin;
 use pocketmine\scheduler\ClosureTask;
+use Throwable;
 
-use function count;
+use function array_map;
 use function intdiv;
-use function min;
 use function mt_rand;
 use function spl_object_id;
 
 /**
  * The menu as an inventory window (InvUI, see presentkim/bedrock-research "엔티티 인벤토리로 메뉴 화면 만들기"): an
  * invisible client-side entity with a container is sent to the player, and its container window is opened with the
- * icons of the entries in its slots. Taking an icon chooses its entry; nothing can be moved in or out.
+ * window written in its slots (Layout). Pressing a slot runs its action; nothing can be moved in or out. Another page
+ * is shown by writing the slots again, in the same window.
  *
- * Without a resource pack that draws this window, the client shows it as a 27 slot chest named after the title.
+ * The pack of this plugin (resources/pack/ui/ore_menu.json) draws the window of the entity named MARKER. Without the
+ * pack the client shows a plain chest.
  */
-final class ChestMenu implements LobbyMenu, Listener{
+final class MenuWindow implements Listener{
     /** Identifier of the menu entity, added to the actor identifiers the clients get when they join */
-    public const string ACTOR_ID = "lobby:menu";
-    public const int SIZE = 27;
+    public const string ACTOR_ID = "oremenu:window";
+    /** Name of the menu entity, the title of its container: the pack draws the window of the containers named so */
+    public const string MARKER = "§o§m§n§u";
     /** Ticks to wait for the client to confirm the entity before the window is opened anyway */
     private const int OPEN_TIMEOUT = 10;
 
     /** @var array<int, true> spl_object_id of the sessions that know how to open a menu window */
     private array $sessions = [];
-    /** @var array<int, array{int, \Closure() : void}> player id => [latency timestamp, open] */
+    /** @var array<int, array{int, Closure() : void}> player id => [latency timestamp, open] */
     private array $pending = [];
+    /** @var array<int, MenuSession> player id => open menu */
+    private array $menus = [];
 
-    public function __construct(private readonly Plugin $plugin){
+    /**
+     * @param Closure(Player) : list<Tab> $tabs the tabs the player sees, in order
+     */
+    public function __construct(
+        private readonly Plugin $plugin,
+        private readonly string $title,
+        private readonly Closure $tabs
+    ){
         $identifiers = StaticPacketCache::getInstance()->getAvailableActorIdentifiers()->identifiers->getRoot();
         if($identifiers instanceof CompoundTag){
             $identifiers->getListTag("idlist")?->push(CompoundTag::create()
@@ -73,30 +86,81 @@ final class ChestMenu implements LobbyMenu, Listener{
         }
     }
 
-    public function open(Player $player, string $title, array $entries) : void{
-        $inventory = new MenuInventory(self::SIZE, Entity::nextRuntimeId(), $entries);
-        foreach($entries as $slot => $entry){
-            if($slot >= self::SIZE){
-                break;
-            }
-            $icon = StringToItemParser::getInstance()->parse($entry->icon) ?? VanillaItems::PAPER();
-            $inventory->setItem($slot, $icon->setCount(1)->setCustomName($entry->name));
-        }
+    public function getPlugin() : Plugin{
+        return $this->plugin;
+    }
 
-        $session = $player->getNetworkSession();
-        $this->registerSession($session);
-        $session->sendDataPacket(self::addActor($inventory->actorId, $player, $title, min(self::SIZE, count($entries))));
+    /** The open menu of the player, null when they have none */
+    public function getSession(Player $player) : ?MenuSession{
+        $session = $this->menus[$player->getId()] ?? null;
+        return $session !== null && $session->isOpen() ? $session : null;
+    }
+
+    /** The visible tab with the id, or the first one the player prefers, or the first one */
+    public function findTab(Player $player, ?string $id) : ?Tab{
+        $tabs = ($this->tabs)($player);
+        foreach($tabs as $tab){
+            if($tab->id === $id){
+                return $tab;
+            }
+        }
+        foreach($tabs as $tab){
+            if($tab->page !== null && $tab->isPreferredBy($player)){
+                return $tab;
+            }
+        }
+        foreach($tabs as $tab){
+            if($tab->page !== null){
+                return $tab;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Opens the menu on the tab with the id (see findTab). When the menu is open already, the tab is shown in it.
+     */
+    public function open(Player $player, ?string $tab = null) : void{
+        $open = $this->getSession($player);
+        if($open !== null){
+            $chosen = $this->findTab($player, $tab);
+            if($chosen !== null){
+                $open->show($chosen);
+            }
+            return;
+        }
+        $inventory = new MenuInventory(Entity::nextRuntimeId());
+        $session = new MenuSession($this, $player, $inventory);
+        $chosen = $this->findTab($player, $tab);
+        if($chosen !== null){
+            $session->show($chosen);
+        }else{
+            $session->showPage(new Page());
+        }
+        $this->menus[$player->getId()] = $session;
+
+        $network = $player->getNetworkSession();
+        $this->registerSession($network);
+        $network->sendDataPacket(self::addActor($inventory->actorId, $player));
 
         // the window opens once the client has the entity: a latency packet sent after it comes back after it
         $timestamp = mt_rand(1, 0x7fffffff) * 1000;
-        $open = function() use ($player, $inventory) : void{
+        $openWindow = function() use ($player, $inventory, $session) : void{
             unset($this->pending[$player->getId()]);
-            if($player->isConnected() && !$player->setCurrentWindow($inventory)){
+            if(!$player->isConnected()){
+                return;
+            }
+            if(!$session->isOpen()){ // closed before the client had the entity
+                $player->getNetworkSession()->sendDataPacket(RemoveActorPacket::create($inventory->actorId));
+                return;
+            }
+            if(!$player->setCurrentWindow($inventory)){
+                $session->markClosed();
                 $player->getNetworkSession()->sendDataPacket(RemoveActorPacket::create($inventory->actorId));
             }
         };
-        $this->pending[$player->getId()] = [$timestamp, $open];
-        $session->sendDataPacket(NetworkStackLatencyPacket::request($timestamp));
+        $this->pending[$player->getId()] = [$timestamp, $openWindow];
+        $network->sendDataPacket(NetworkStackLatencyPacket::request($timestamp));
         $this->plugin->getScheduler()->scheduleDelayedTask(new ClosureTask(function() use ($player, $timestamp) : void{
             $pending = $this->pending[$player->getId()] ?? null;
             if($pending !== null && $pending[0] === $timestamp){
@@ -105,14 +169,27 @@ final class ChestMenu implements LobbyMenu, Listener{
         }), self::OPEN_TIMEOUT);
     }
 
+    /** @internal writes the window of the session: its tabs and its page */
+    public function draw(MenuSession $session) : void{
+        $player = $session->getPlayer();
+        Layout::fill(
+            $session->inventory,
+            $this->title,
+            array_map(static fn(Tab $tab) : array => [$tab, $tab->nameFor($player), $tab->sectionFor($player)], ($this->tabs)($player)),
+            $session->getTab(),
+            $session->getPage(),
+            static fn(Tab $tab) : Closure => static fn(MenuSession $session) => $session->show($tab)
+        );
+    }
+
     /** The invisible entity whose container is the window */
-    private static function addActor(int $actorId, Player $player, string $title, int $size) : AddActorPacket{
+    private static function addActor(int $actorId, Player $player) : AddActorPacket{
         $metadata = new EntityMetadataCollection();
         $metadata->setGenericFlag(EntityMetadataFlags::INVISIBLE, true);
         $metadata->setGenericFlag(EntityMetadataFlags::IMMOBILE, true);
-        $metadata->setString(EntityMetadataProperties::NAMETAG, $title);
+        $metadata->setString(EntityMetadataProperties::NAMETAG, self::MARKER);
         $metadata->setByte(EntityMetadataProperties::CONTAINER_TYPE, WindowTypes::INVENTORY);
-        $metadata->setInt(EntityMetadataProperties::CONTAINER_BASE_SIZE, $size > 0 ? self::SIZE : 0);
+        $metadata->setInt(EntityMetadataProperties::CONTAINER_BASE_SIZE, Layout::SIZE);
         return AddActorPacket::create(
             $actorId,
             $actorId,
@@ -158,7 +235,7 @@ final class ChestMenu implements LobbyMenu, Listener{
         }
     }
 
-    /** Taking an icon chooses its entry. Nothing moves: every change of the menu is cancelled */
+    /** Pressing a slot runs its action. Nothing moves: every change of the menu is cancelled */
     public function onTransaction(InventoryTransactionEvent $event) : void{
         $transaction = $event->getTransaction();
         foreach($transaction->getActions() as $action){
@@ -167,11 +244,19 @@ final class ChestMenu implements LobbyMenu, Listener{
             }
             $event->cancel();
             $inventory = $action->getInventory();
-            $entry = $inventory->entries[$action->getSlot()] ?? null;
-            if($entry !== null && !$action->getSourceItem()->isNull()){
-                $player = $transaction->getSource();
-                $player->removeCurrentWindow();
-                $this->plugin->getScheduler()->scheduleTask(new ClosureTask(static fn() => MenuItem::run($player, $entry)));
+            $run = $inventory->actions[$action->getSlot()] ?? null;
+            $session = $this->getSession($transaction->getSource());
+            if($run !== null && $session !== null && $session->inventory === $inventory && !$action->getSourceItem()->isNull()){
+                $this->plugin->getScheduler()->scheduleTask(new ClosureTask(function() use ($run, $session) : void{
+                    if(!$session->isOpen()){
+                        return;
+                    }
+                    try{
+                        $run($session);
+                    }catch(Throwable $e){
+                        $this->plugin->getLogger()->logException($e);
+                    }
+                }));
             }
             return;
         }
@@ -179,13 +264,20 @@ final class ChestMenu implements LobbyMenu, Listener{
 
     public function onClose(InventoryCloseEvent $event) : void{
         $inventory = $event->getInventory();
-        if($inventory instanceof MenuInventory){
-            $event->getPlayer()->getNetworkSession()->sendDataPacket(RemoveActorPacket::create($inventory->actorId));
+        if(!$inventory instanceof MenuInventory){
+            return;
+        }
+        $player = $event->getPlayer();
+        $player->getNetworkSession()->sendDataPacket(RemoveActorPacket::create($inventory->actorId));
+        $session = $this->menus[$player->getId()] ?? null;
+        if($session !== null && $session->inventory === $inventory){
+            $session->markClosed();
+            unset($this->menus[$player->getId()]);
         }
     }
 
     public function onQuit(PlayerQuitEvent $event) : void{
         $player = $event->getPlayer();
-        unset($this->pending[$player->getId()], $this->sessions[spl_object_id($player->getNetworkSession())]);
+        unset($this->pending[$player->getId()], $this->menus[$player->getId()], $this->sessions[spl_object_id($player->getNetworkSession())]);
     }
 }

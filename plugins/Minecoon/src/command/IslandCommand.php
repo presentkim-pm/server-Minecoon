@@ -34,6 +34,7 @@ use pocketmine\command\CommandSender;
 use pocketmine\form\FormValidationException;
 use pocketmine\player\Player;
 use pocketmine\world\Position;
+use Generator;
 use Ramsey\Uuid\Uuid;
 use SOFe\AwaitGenerator\Await;
 use Throwable;
@@ -108,13 +109,13 @@ final class IslandCommand extends BaseCommand{
     }
 
     /** @param array<int|string, mixed> $args */
-    private function executeGo(CommandSender $sender, array $args, Overload $overload) : bool{
+    private function executeGo(CommandSender $sender, array $args, ?Overload $overload = null) : bool{
         if(!$sender instanceof Player){
             return true;
         }
         $owner = $sender->getUniqueId()->toString();
         if($this->plugin->getIslands()->get($owner) === null){
-            $sender->sendMessage($this->plugin->translate("island.opening", [], $sender));
+            $sender->sendTip($this->plugin->translate("island.opening", [], $sender));
         }
         Await::f2c(function() use ($sender, $owner) : \Generator{
             try{
@@ -132,22 +133,26 @@ final class IslandCommand extends BaseCommand{
             }
             $opened->island->setOwnerName($sender->getName());
             $sender->teleport(Position::fromObject(IslandWorlds::getSpawn(), $opened->world));
-            $sender->sendMessage($this->plugin->translate("island.welcome", [], $sender));
             $report = $this->plugin->takeOfflineReport($owner);
             if($report !== null){
                 $produced = [];
                 foreach($report->produced as $resource => $amount){
                     $produced[] = $this->plugin->resourceName($resource, $sender) . " " . $amount->floor()->format();
                 }
-                $sender->sendMessage($this->plugin->translate("island.offline", [
-                    (string) intdiv($report->seconds, 3600),
-                    (string) intdiv($report->seconds % 3600, 60),
+                $hours = intdiv($report->seconds, 3600);
+                $minutes = (string) intdiv($report->seconds % 3600, 60);
+                $message = $this->plugin->translate("island.offline", [
+                    $hours > 0
+                        ? $this->plugin->translate("time.hoursMinutes", [(string) $hours, $minutes], $sender)
+                        : $this->plugin->translate("time.minutes", [$minutes], $sender),
                     implode(", ", $produced),
                     (string) (int) round($report->efficiency * 100)
-                ], $sender));
+                ], $sender);
                 if(!$report->sold->isZero()){
-                    $sender->sendMessage($this->plugin->translate("island.offline.sold", [$report->sold->format()], $sender));
+                    $message .= " · " . $this->plugin->translate("island.offline.sold", [$report->sold->format()], $sender);
                 }
+                // one line in the chat: what the island did while nobody was there
+                $sender->sendMessage($message);
             }
             if($opened->island->getOwner() === $owner){
                 $this->plugin->getTutorial()->reach($opened->island, TutorialStep::CREATED, $sender);
@@ -157,7 +162,7 @@ final class IslandCommand extends BaseCommand{
     }
 
     /** @param array<int|string, mixed> $args */
-    private function executeLeave(CommandSender $sender, array $args, Overload $overload) : bool{
+    private function executeLeave(CommandSender $sender, array $args, ?Overload $overload = null) : bool{
         if(!$sender instanceof Player){
             return true;
         }
@@ -196,34 +201,61 @@ final class IslandCommand extends BaseCommand{
         $sender->sendMessage($this->rebirthPreview($island, $sender));
         return true;
     }
+    /** Opens the island of the player and sends them there */
+    public function go(Player $player) : void{
+        $this->executeGo($player, []);
+    }
+
+    /** Sends the player from an island to the default world */
+    public function leave(Player $player) : void{
+        $this->executeLeave($player, []);
+    }
+
+    /** Opens the upgrade tree, or the seed tree */
+    public function openTree(Player $player, bool $seeds) : void{
+        $seeds ? $this->executeSeeds($player, []) : $this->executeNodes($player, []);
+    }
+
+    /** Asks the owner to confirm the rebirth */
+    public function rebirth(Player $player) : void{
+        $this->executeRebirth($player, []);
+    }
+
+    /** Sends the player to the island of the owner with the name */
+    public function visit(Player $player, string $owner) : void{
+        $this->executeVisit($player, ["player" => $owner]);
+    }
+
     /** The island the player is on, or their own open island. */
-    private function getIsland(Player $player) : ?OpenIsland{
+    public function getIsland(Player $player) : ?OpenIsland{
         return $this->plugin->getIslands()->getByWorld($player->getWorld())
             ?? $this->plugin->getIslands()->get($player->getUniqueId()->toString());
     }
 
     /** @param array<int|string, mixed> $args */
     private function executeSell(CommandSender $sender, array $args, Overload $overload) : bool{
-        if(!$sender instanceof Player){
-            return true;
+        if($sender instanceof Player){
+            $sender->sendMessage($this->sell($sender));
         }
+        return true;
+    }
+
+    /** Sells the resources of the island the player is on (or their own): the message of the result */
+    public function sell(Player $sender) : string{
         $opened = $this->getIsland($sender);
         if($opened === null){
-            $sender->sendMessage($this->plugin->translate("island.notOpen", [], $sender));
-            return true;
+            return $this->plugin->translate("island.notOpen", [], $sender);
         }
         if(!$opened->island->getRole($sender->getUniqueId()->toString())->canPlay()){
-            $sender->sendMessage($this->plugin->translate("island.noPermission", [], $sender));
-            return true;
+            return $this->plugin->translate("island.noPermission", [], $sender);
         }
         $earned = $this->plugin->getProduction()->sellAll($opened->island);
-        $sender->sendMessage($earned->isZero()
-            ? $this->plugin->translate("production.sell.empty", [], $sender)
-            : $this->plugin->translate("production.sell.done", [$earned->format(), $opened->island->get(Currencies::COIN)->format()], $sender));
         if(!$earned->isZero()){
             $this->plugin->getTutorial()->reach($opened->island, TutorialStep::SOLD, $sender);
         }
-        return true;
+        return $earned->isZero()
+            ? $this->plugin->translate("production.sell.empty", [], $sender)
+            : $this->plugin->translate("production.sell.done", [$earned->format(), $opened->island->get(Currencies::COIN)->format()], $sender);
     }
 
     /** @param array<int|string, mixed> $args */
@@ -259,21 +291,24 @@ final class IslandCommand extends BaseCommand{
 
     /** @param array<int|string, mixed> $args */
     private function executeBuy(CommandSender $sender, array $args, Overload $overload) : bool{
-        if(!$sender instanceof Player){
-            return true;
-        }
-        $opened = $this->getIsland($sender);
-        if($opened === null){
-            $sender->sendMessage($this->plugin->translate("island.notOpen", [], $sender));
-            return true;
-        }
-        if(!$opened->island->getRole($sender->getUniqueId()->toString())->canPlay()){
-            $sender->sendMessage($this->plugin->translate("island.noPermission", [], $sender));
-            return true;
-        }
         $id = $args["facility"] ?? "";
         if(!is_string($id)){
             return false;
+        }
+        if($sender instanceof Player){
+            $sender->sendMessage($this->buy($sender, $id));
+        }
+        return true;
+    }
+
+    /** Buys one more of the facility on the island the player is on (or their own): the message of the result */
+    public function buy(Player $sender, string $id) : string{
+        $opened = $this->getIsland($sender);
+        if($opened === null){
+            return $this->plugin->translate("island.notOpen", [], $sender);
+        }
+        if(!$opened->island->getRole($sender->getUniqueId()->toString())->canPlay()){
+            return $this->plugin->translate("island.noPermission", [], $sender);
         }
         $production = $this->plugin->getProduction();
         $facility = $production->getConfig()->facilities[$id] ?? null;
@@ -283,7 +318,7 @@ final class IslandCommand extends BaseCommand{
         if($result === BuyResult::BOUGHT){
             $this->plugin->getTutorial()->reach($opened->island, TutorialStep::FACILITY, $sender);
         }
-        $sender->sendMessage(match($result){
+        return match($result){
             BuyResult::BOUGHT => $this->plugin->translate("production.buy.done", [
                 $name,
                 (string) $opened->island->getFacility($id)->count,
@@ -292,12 +327,11 @@ final class IslandCommand extends BaseCommand{
             BuyResult::UNKNOWN => $this->plugin->translate("production.buy.unknown", [$id], $sender),
             BuyResult::LOCKED => $this->plugin->translate("production.buy.locked", [$name], $sender),
             BuyResult::NOT_ENOUGH => $this->plugin->translate("production.buy.notEnough", [$name, $cost], $sender)
-        });
-        return true;
+        };
     }
 
     /** @param array<int|string, mixed> $args */
-    private function executeNodes(CommandSender $sender, array $args, Overload $overload) : bool{
+    private function executeNodes(CommandSender $sender, array $args, ?Overload $overload = null) : bool{
         if(!$sender instanceof Player){
             return true;
         }
@@ -313,7 +347,7 @@ final class IslandCommand extends BaseCommand{
     }
 
     /** @param array<int|string, mixed> $args */
-    private function executeSeeds(CommandSender $sender, array $args, Overload $overload) : bool{
+    private function executeSeeds(CommandSender $sender, array $args, ?Overload $overload = null) : bool{
         if(!$sender instanceof Player){
             return true;
         }
@@ -329,7 +363,7 @@ final class IslandCommand extends BaseCommand{
     }
 
     /** @param array<int|string, mixed> $args */
-    private function executeRebirth(CommandSender $sender, array $args, Overload $overload) : bool{
+    private function executeRebirth(CommandSender $sender, array $args, ?Overload $overload = null) : bool{
         if(!$sender instanceof Player){
             return true;
         }
@@ -387,10 +421,7 @@ final class IslandCommand extends BaseCommand{
     private function executeRanking(CommandSender $sender, array $args, Overload $overload) : bool{
         Await::f2c(function() use ($sender) : \Generator{
             try{
-                yield from $this->plugin->getIslands()->saveDirty(); // the open islands as they are now
-                $repository = $this->plugin->getIslandRepository();
-                $earned = yield from $repository->top(RankingKind::EARNED, self::RANKING_SIZE);
-                $prestige = yield from $repository->top(RankingKind::PRESTIGE, self::RANKING_SIZE);
+                [$earned, $prestige] = yield from $this->ranking();
             }catch(Throwable $e){
                 $this->plugin->getLogger()->logException($e);
                 $sender->sendMessage($this->plugin->translate("ranking.failed", [], $sender));
@@ -415,7 +446,20 @@ final class IslandCommand extends BaseCommand{
         return true;
     }
 
-    private function rankName(RankEntry $entry, CommandSender $sender) : string{
+    /**
+     * The top islands by coins earned in every run, and by rebirths, with the open islands as they are now
+     *
+     * @return Generator<mixed, mixed, mixed, array{list<RankEntry>, list<RankEntry>}>
+     */
+    public function ranking() : Generator{
+        yield from $this->plugin->getIslands()->saveDirty();
+        $repository = $this->plugin->getIslandRepository();
+        $earned = yield from $repository->top(RankingKind::EARNED, self::RANKING_SIZE);
+        $prestige = yield from $repository->top(RankingKind::PRESTIGE, self::RANKING_SIZE);
+        return [$earned, $prestige];
+    }
+
+    public function rankName(RankEntry $entry, CommandSender $sender) : string{
         return $entry->ownerName !== ""
             ? $entry->ownerName
             : $this->plugin->translate("ranking.unknown", [(string) $entry->islandId], $sender);
@@ -434,17 +478,20 @@ final class IslandCommand extends BaseCommand{
     }
 
     /**
-     * The open island the player can manage: the one they are on, or their own. Tells the player why not and returns
-     * null otherwise.
+     * The open island the player can manage: the one they are on, or their own. Null with the reason in $error
+     * otherwise.
+     *
+     * @param-out string $error
      */
-    private function getManagedIsland(Player $player) : ?OpenIsland{
+    private function getManagedIsland(Player $player, ?string &$error = null) : ?OpenIsland{
+        $error = "";
         $opened = $this->getIsland($player);
         if($opened === null){
-            $player->sendMessage($this->plugin->translate("island.notOpen", [], $player));
+            $error = $this->plugin->translate("island.notOpen", [], $player);
             return null;
         }
         if(!$opened->island->getRole($player->getUniqueId()->toString())->canManage()){
-            $player->sendMessage($this->plugin->translate("island.noPermission", [], $player));
+            $error = $this->plugin->translate("island.noPermission", [], $player);
             return null;
         }
         return $opened;
@@ -458,45 +505,56 @@ final class IslandCommand extends BaseCommand{
 
     /** @param array<int|string, mixed> $args */
     private function executeInvite(CommandSender $sender, array $args, Overload $overload) : bool{
-        if(!$sender instanceof Player || ($opened = $this->getManagedIsland($sender)) === null){
-            return true;
+        if($sender instanceof Player){
+            $sender->sendMessage($this->invite($sender, $this->playerArg($args)));
         }
-        $target = $this->plugin->getServer()->getPlayerExact($this->playerArg($args));
+        return true;
+    }
+
+    /** Makes the online player a member of the island the sender manages: the message of the result */
+    public function invite(Player $sender, string $name) : string{
+        $opened = $this->getManagedIsland($sender, $error);
+        if($opened === null){
+            return $error;
+        }
+        $target = $this->plugin->getServer()->getPlayerExact($name);
         if($target === null){
-            $sender->sendMessage($this->plugin->translate("member.notOnline", [$this->playerArg($args)], $sender));
-            return true;
+            return $this->plugin->translate("member.notOnline", [$name], $sender);
         }
         $island = $opened->island;
         $uuid = $target->getUniqueId()->toString();
         if($island->getRole($uuid) !== IslandRole::VISITOR){
-            $sender->sendMessage($this->plugin->translate("member.already", [$target->getName()], $sender));
-            return true;
+            return $this->plugin->translate("member.already", [$target->getName()], $sender);
         }
         $island->setMember(new IslandMember($uuid, $target->getName(), IslandRole::MEMBER, time()));
-        $owner = $this->ownerName($island);
-        $sender->sendMessage($this->plugin->translate("member.invited", [$target->getName()], $sender));
-        $target->sendMessage($this->plugin->translate("member.invitedYou", [$owner], $target));
-        return true;
+        $target->sendMessage($this->plugin->translate("member.invitedYou", [$this->ownerName($island)], $target));
+        return $this->plugin->translate("member.invited", [$target->getName()], $sender);
     }
 
     /** @param array<int|string, mixed> $args */
     private function executeKick(CommandSender $sender, array $args, Overload $overload) : bool{
-        if(!$sender instanceof Player || ($opened = $this->getManagedIsland($sender)) === null){
-            return true;
+        if($sender instanceof Player){
+            $sender->sendMessage($this->kick($sender, $this->playerArg($args)));
+        }
+        return true;
+    }
+
+    /** Removes the member from the island the sender manages: the message of the result */
+    public function kick(Player $sender, string $name) : string{
+        $opened = $this->getManagedIsland($sender, $error);
+        if($opened === null){
+            return $error;
         }
         $island = $opened->island;
-        $member = $this->findMember($island, $this->playerArg($args));
+        $member = $this->findMember($island, $name);
         if($member === null){
-            $sender->sendMessage($this->plugin->translate("member.notMember", [$this->playerArg($args)], $sender));
-            return true;
+            return $this->plugin->translate("member.notMember", [$name], $sender);
         }
         // a manager kicks members only, the owner kicks anyone
         if($member->role === IslandRole::MANAGER && $island->getRole($sender->getUniqueId()->toString()) !== IslandRole::OWNER){
-            $sender->sendMessage($this->plugin->translate("island.noPermission", [], $sender));
-            return true;
+            return $this->plugin->translate("island.noPermission", [], $sender);
         }
         $island->removeMember($member->player);
-        $sender->sendMessage($this->plugin->translate("member.kicked", [$member->name], $sender));
         $target = $this->plugin->getServer()->getPlayerByUUID(Uuid::fromString($member->player));
         if($target !== null){
             $target->sendMessage($this->plugin->translate("member.kickedYou", [$this->ownerName($island)], $target));
@@ -504,37 +562,37 @@ final class IslandCommand extends BaseCommand{
                 $target->teleport($this->plugin->getServer()->getWorldManager()->getDefaultWorld()?->getSpawnLocation() ?? $target->getPosition());
             }
         }
-        return true;
+        return $this->plugin->translate("member.kicked", [$member->name], $sender);
     }
 
     /** @param array<int|string, mixed> $args */
     private function executePromote(CommandSender $sender, array $args, Overload $overload) : bool{
-        return $this->changeRole($sender, $this->playerArg($args), IslandRole::MANAGER);
+        if($sender instanceof Player){
+            $sender->sendMessage($this->setRole($sender, $this->playerArg($args), IslandRole::MANAGER));
+        }
+        return true;
     }
 
     /** @param array<int|string, mixed> $args */
     private function executeDemote(CommandSender $sender, array $args, Overload $overload) : bool{
-        return $this->changeRole($sender, $this->playerArg($args), IslandRole::MEMBER);
+        if($sender instanceof Player){
+            $sender->sendMessage($this->setRole($sender, $this->playerArg($args), IslandRole::MEMBER));
+        }
+        return true;
     }
 
-    /** Only the owner promotes and demotes, on their own island */
-    private function changeRole(CommandSender $sender, string $name, IslandRole $role) : bool{
-        if(!$sender instanceof Player){
-            return true;
-        }
+    /** Only the owner promotes and demotes, on their own island: the message of the result */
+    public function setRole(Player $sender, string $name, IslandRole $role) : string{
         $opened = $this->plugin->getIslands()->get($sender->getUniqueId()->toString());
         if($opened === null){
-            $sender->sendMessage($this->plugin->translate("island.notOpen", [], $sender));
-            return true;
+            return $this->plugin->translate("island.notOpen", [], $sender);
         }
         $member = $this->findMember($opened->island, $name);
         if($member === null){
-            $sender->sendMessage($this->plugin->translate("member.notMember", [$name], $sender));
-            return true;
+            return $this->plugin->translate("member.notMember", [$name], $sender);
         }
         $opened->island->setMember($member->withRole($role));
-        $sender->sendMessage($this->plugin->translate("member.role", [$member->name, $this->roleName($role, $sender)], $sender));
-        return true;
+        return $this->plugin->translate("member.role", [$member->name, $this->roleName($role, $sender)], $sender);
     }
 
     /** @param array<int|string, mixed> $args */
@@ -560,18 +618,21 @@ final class IslandCommand extends BaseCommand{
 
     /** @param array<int|string, mixed> $args */
     private function executePublic(CommandSender $sender, array $args, Overload $overload) : bool{
-        if(!$sender instanceof Player){
-            return true;
+        if($sender instanceof Player){
+            $sender->sendMessage($this->togglePublic($sender));
         }
+        return true;
+    }
+
+    /** Opens or closes the island of the player to visitors: the message of the result */
+    public function togglePublic(Player $sender) : string{
         $opened = $this->plugin->getIslands()->get($sender->getUniqueId()->toString());
         if($opened === null){
-            $sender->sendMessage($this->plugin->translate("island.notOpen", [], $sender));
-            return true;
+            return $this->plugin->translate("island.notOpen", [], $sender);
         }
         $public = !$opened->island->isPublic();
         $opened->island->setPublic($public);
-        $sender->sendMessage($this->plugin->translate($public ? "island.public.opened" : "island.public.closed", [], $sender));
-        return true;
+        return $this->plugin->translate($public ? "island.public.opened" : "island.public.closed", [], $sender);
     }
 
     /** @param array<int|string, mixed> $args */
@@ -589,7 +650,7 @@ final class IslandCommand extends BaseCommand{
     }
 
     /** @param array<int|string, mixed> $args */
-    private function executeVisit(CommandSender $sender, array $args, Overload $overload) : bool{
+    private function executeVisit(CommandSender $sender, array $args, ?Overload $overload = null) : bool{
         if(!$sender instanceof Player){
             return true;
         }
@@ -663,11 +724,11 @@ final class IslandCommand extends BaseCommand{
         return null;
     }
 
-    private function ownerName(Island $island) : string{
+    public function ownerName(Island $island) : string{
         return $island->getOwnerName() !== "" ? $island->getOwnerName() : "#" . $island->getId();
     }
 
-    private function roleName(IslandRole $role, CommandSender $sender) : string{
+    public function roleName(IslandRole $role, CommandSender $sender) : string{
         return $this->plugin->translate("island.role." . $role->value, [], $sender);
     }
 }

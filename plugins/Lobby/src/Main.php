@@ -10,15 +10,10 @@ declare(strict_types=1);
 
 namespace kim\present\lobby;
 
-use kim\present\lobby\menu\ChestMenu;
-use kim\present\lobby\menu\FormMenu;
-use kim\present\lobby\menu\MenuEntry;
-use kim\present\lobby\menu\MenuItem;
 use kim\present\lobby\world\LobbyGenerator;
 use pocketmine\event\block\BlockBreakEvent;
 use pocketmine\event\block\BlockPlaceEvent;
 use pocketmine\event\entity\EntityDamageEvent;
-use pocketmine\event\entity\EntityTeleportEvent;
 use pocketmine\event\Listener;
 use pocketmine\event\player\PlayerExhaustEvent;
 use pocketmine\event\player\PlayerJoinEvent;
@@ -29,15 +24,8 @@ use pocketmine\plugin\PluginBase;
 use pocketmine\scheduler\ClosureTask;
 use pocketmine\world\generator\GeneratorManager;
 use pocketmine\world\generator\InvalidGeneratorOptionsException;
-use pocketmine\world\particle\FloatingTextParticle;
 use pocketmine\world\World;
 
-use function array_map;
-use function array_values;
-use function implode;
-use function is_array;
-use function is_int;
-use function is_scalar;
 use function is_string;
 
 final class Main extends PluginBase implements Listener{
@@ -45,18 +33,11 @@ final class Main extends PluginBase implements Listener{
     private const int VOID_Y = 0;
     /** Ticks between two action bar messages: a message stays about 3 seconds */
     private const int ACTION_BAR_PERIOD = 40;
-    /** Ticks after the join before the floating text: the client is still loading the world at the join */
-    private const int JOIN_DELAY = 60;
-    /** Blocks between the spawn and the floating text, towards south (where new players look) */
-    private const int FLOATING_TEXT_DISTANCE = 4;
 
     private string $worldName = "";
     private bool $spawnOnJoin = true;
     private bool $protect = true;
     private string $actionBar = "";
-    /** @var list<string> */
-    private array $floatingText = [];
-    private ?MenuItem $menuItem = null;
 
     protected function onLoad() : void{
         GeneratorManager::getInstance()->addGenerator(
@@ -76,11 +57,6 @@ final class Main extends PluginBase implements Listener{
         $this->protect = $config->get("protect", true) !== false;
         $actionBar = $config->get("action-bar", "");
         $this->actionBar = is_string($actionBar) ? $actionBar : "";
-        $lines = $config->get("floating-text", []);
-        $this->floatingText = is_array($lines)
-            ? array_values(array_map(static fn(mixed $line) : string => is_scalar($line) ? (string) $line : "", $lines))
-            : [];
-        $this->registerMenu($config->get("menu-item", []), $config->get("menu", []));
         if($this->actionBar !== ""){
             $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
                 $lobby = $this->getLobby();
@@ -90,43 +66,6 @@ final class Main extends PluginBase implements Listener{
             }), self::ACTION_BAR_PERIOD);
         }
         $this->getServer()->getPluginManager()->registerEvents($this, $this);
-    }
-
-    /** The menu item and its menu, see config.yml */
-    private function registerMenu(mixed $item, mixed $menu) : void{
-        $item = is_array($item) ? $item : [];
-        $menu = is_array($menu) ? $menu : [];
-        if(($item["enabled"] ?? true) === false){
-            return;
-        }
-        $entries = MenuEntry::listOf($menu["entries"] ?? []);
-        if($entries === []){
-            return;
-        }
-        $slot = $item["slot"] ?? 4;
-        $kind = $item["item"] ?? "compass";
-        $name = $item["name"] ?? "Menu";
-        $title = $menu["title"] ?? "Menu";
-        if(($menu["type"] ?? "chest") === "form"){
-            $window = new FormMenu();
-        }else{
-            $window = new ChestMenu($this);
-            $this->getServer()->getPluginManager()->registerEvents($window, $this);
-        }
-        $this->menuItem = new MenuItem(
-            $this->isLobby(...),
-            $window,
-            MenuItem::makeItem(is_string($kind) ? $kind : "compass", is_string($name) ? $name : "Menu"),
-            is_int($slot) && $slot >= 0 && $slot <= 8 ? $slot : 4,
-            is_string($title) ? $title : "Menu",
-            $entries
-        );
-        $this->getServer()->getPluginManager()->registerEvents($this->menuItem, $this);
-    }
-
-    /** The menu item, null when config.yml turns it off */
-    public function getMenuItem() : ?MenuItem{
-        return $this->menuItem;
     }
 
     /** The lobby world, null while it is not loaded */
@@ -163,42 +102,9 @@ final class Main extends PluginBase implements Listener{
 
     /** @priority LOW */
     public function onJoin(PlayerJoinEvent $event) : void{
-        $player = $event->getPlayer();
         if($this->spawnOnJoin){
-            $this->sendToLobby($player);
+            $this->sendToLobby($event->getPlayer());
         }
-        $this->showFloatingText($player, self::JOIN_DELAY);
-    }
-
-    /** A player who comes back to the lobby from another world gets the floating text again */
-    public function onTeleport(EntityTeleportEvent $event) : void{
-        $entity = $event->getEntity();
-        $to = $event->getTo()->getWorld();
-        if($entity instanceof Player && $event->getFrom()->getWorld() !== $to && $this->isLobby($to)){
-            $this->showFloatingText($entity, 5);
-        }
-    }
-
-    /**
-     * Sends the floating text to the player once they are in the lobby. The client drops it when it leaves the world,
-     * so it is sent again on every arrival.
-     */
-    private function showFloatingText(Player $player, int $delay) : void{
-        if($this->floatingText === []){
-            return;
-        }
-        $this->getScheduler()->scheduleDelayedTask(new ClosureTask(function() use ($player) : void{
-            $lobby = $this->getLobby();
-            if($lobby === null || !$player->isConnected() || $player->getWorld() !== $lobby){
-                return;
-            }
-            $spawn = $lobby->getSpawnLocation();
-            $lobby->addParticle(
-                $spawn->add(0, 1.8, self::FLOATING_TEXT_DISTANCE),
-                new FloatingTextParticle(implode("\n", $this->floatingText)),
-                [$player]
-            );
-        }), $delay);
     }
 
     /** @priority LOW */

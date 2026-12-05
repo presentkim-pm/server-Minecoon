@@ -5,6 +5,8 @@ src-namespace-prefix: kim\present\minecoon
 version: "0.0.1"
 api: [ 5.51.0 ]
 depend: [ PhaseWorld ]
+# the tabs of the menu window, when OreMenu is installed
+softdepend: [ OreMenu ]
 author: PresentKim
 description: Incremental tycoon core of the Minecoon server pack
 website: https://github.com/presentkim-pm/server-Minecoon

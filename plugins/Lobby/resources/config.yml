@@ -14,43 +14,4 @@ protect: true
 
 # 로비에 있는 동안 액션바에 계속 띄우는 안내. 비우면 끔
 # Shown on the action bar while a player is in the lobby. Empty: off
-action-bar: "§e/섬 §f을 입력하면 내 섬으로 갑니다"
-
-# 스폰 앞에 떠 있는 글씨(줄마다). 비우면 끔 / Floating text in front of the spawn, one entry per line. Empty: off
-floating-text:
-  - "§6§lMinecoon"
-  - "§f내 섬에서 벌목장과 광산을 키우는 타이쿤"
-  - ""
-  - "§e/섬 §f내 섬으로 이동"
-  - "§e/섬 도움말 §f모든 명령 보기"
-
-# 로비 메뉴 아이템: 로비에 들어오면 지급되어 손에 고정되고(버리기·옮기기 불가), 로비를 떠나면 회수됩니다
-# The menu item: given in the lobby and held there (it cannot be dropped or moved), taken back when leaving the lobby
-menu-item:
-  enabled: true
-  # 아이템 종류(아이템 이름) / Kind of item (item name)
-  item: compass
-  name: "§e§l메뉴 §r§7(사용하기)"
-  # 핫바 칸(0~8) / Hotbar slot (0-8)
-  slot: 4
-
-# 메뉴 아이템을 쓰면 열리는 메뉴. 항목을 고르면 그 명령어를 플레이어가 입력한 것처럼 실행합니다
-# The menu the item opens. Choosing an entry runs its command as if the player typed it
-menu:
-  # chest: 상자 모양 인벤토리 창(InvUI) / an inventory window shaped like a chest (InvUI)
-  # form: 버튼 목록 폼 / a form with a list of buttons
-  type: chest
-  title: "§lMinecoon"
-  entries:
-    - name: "§2내 섬으로 이동"
-      icon: grass
-      command: "섬"
-    - name: "§6섬 순위"
-      icon: gold_ingot
-      command: "섬 순위"
-    - name: "§3공개 섬 목록"
-      icon: map
-      command: "섬 목록"
-    - name: "§8도움말"
-      icon: book
-      command: "섬 도움말"
+action-bar: "§f손에 든 §e메뉴§f를 사용해 내 섬으로 가 보세요"

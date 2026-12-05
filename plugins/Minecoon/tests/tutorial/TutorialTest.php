@@ -41,7 +41,7 @@ final class TutorialTest extends TestCase{
             $messages = parse_ini_file(__DIR__ . "/../../resources/locale/$language.ini", false, INI_SCANNER_RAW);
             self::assertIsArray($messages);
             foreach(["welcome", ...array_map(static fn(TutorialStep $step) : string => $step->key(), TutorialStep::cases())] as $key){
-                foreach(["title", "subtitle", "message"] as $part){
+                foreach(["title", "subtitle"] as $part){
                     self::assertArrayHasKey("tutorial.$key.$part", $messages, "$language: tutorial.$key.$part");
                 }
             }

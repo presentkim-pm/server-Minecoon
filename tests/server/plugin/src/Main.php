@@ -73,6 +73,7 @@ final class Main extends PluginBase{
         $this->checkCommands();
         $this->checkJoinPacket();
         $this->checkLobby();
+        $this->checkMenu();
         $islands = $minecoon->getIslands();
 
         $opened = yield from $islands->open(self::OWNER);
@@ -93,6 +94,8 @@ final class Main extends PluginBase{
         $island = $opened->island;
         $this->checks["tutorial: a new island starts it"] = $island->getTutorial() === 0;
         $this->checks["tutorial: island made"] = $minecoon->getTutorial()->reach($island, TutorialStep::CREATED, null);
+        $goal = $minecoon->getGoal($island);
+        $this->checks["hud: the first goal is to sell"] = $goal->kind === "sell" && $minecoon->goalText($goal) !== "goal.sell";
         $this->checks["production: starting lumber yard"] = $island->getFacility("oak_lumber")->count === 1;
         yield from $this->sleep(50); // 2.5 s: two or three production ticks
         $logs = $island->get(Currencies::resource("oak_log"));
@@ -181,22 +184,54 @@ final class Main extends PluginBase{
         $spawn = $world->getSpawnLocation();
         $this->checks["lobby: spawn on the platform"] = abs($spawn->x) < 2 && abs($spawn->z) < 2 && (int) $spawn->y === 65;
         $world->loadChunk(0, 0);
-        $menu = $lobby instanceof \kim\present\lobby\Main ? $lobby->getMenuItem() : null;
-        $this->checks["lobby: menu item"] = $menu !== null
-            && \kim\present\lobby\menu\MenuItem::isMenuItem(\kim\present\lobby\menu\MenuItem::makeItem("compass", "Menu"))
-            && !\kim\present\lobby\menu\MenuItem::isMenuItem(VanillaBlocks::GOLD()->asItem());
+        $this->checks["lobby: platform"] = $world->getBlockAt(0, 64, 0)->hasSameTypeId(VanillaBlocks::GOLD())
+            && $world->getBlockAt(5, 64, 0)->hasSameTypeId(VanillaBlocks::QUARTZ());
+    }
+
+    /** The menu of OreMenu: its item, its window entity, the tabs of Minecoon and the slots of a window */
+    private function checkMenu() : void{
+        $server = $this->getServer();
+        $menu = $server->getPluginManager()->getPlugin("OreMenu");
+        $this->checks["menu: enabled"] = $menu instanceof \kim\present\oremenu\Main && $menu->isEnabled();
+        if(!$menu instanceof \kim\present\oremenu\Main){
+            return;
+        }
+        $this->checks["menu: item"] = $menu->getMenuItem() !== null
+            && \kim\present\oremenu\MenuItem::isMenuItem(\kim\present\oremenu\MenuItem::makeItem("compass", "Menu"))
+            && !\kim\present\oremenu\MenuItem::isMenuItem(VanillaBlocks::GOLD()->asItem());
         $identifiers = \pocketmine\network\mcpe\cache\StaticPacketCache::getInstance()->getAvailableActorIdentifiers()->identifiers->getRoot();
         $menuActor = false;
         if($identifiers instanceof \pocketmine\nbt\tag\CompoundTag){
             foreach($identifiers->getListTag("idlist")?->getValue() ?? [] as $tag){
-                if($tag instanceof \pocketmine\nbt\tag\CompoundTag && $tag->getString("id", "") === \kim\present\lobby\menu\ChestMenu::ACTOR_ID){
+                if($tag instanceof \pocketmine\nbt\tag\CompoundTag && $tag->getString("id", "") === \kim\present\oremenu\window\MenuWindow::ACTOR_ID){
                     $menuActor = true;
                 }
             }
         }
-        $this->checks["lobby: menu window entity is known to clients"] = $menuActor;
-        $this->checks["lobby: platform"] = $world->getBlockAt(0, 64, 0)->hasSameTypeId(VanillaBlocks::GOLD())
-            && $world->getBlockAt(5, 64, 0)->hasSameTypeId(VanillaBlocks::QUARTZ());
+        $this->checks["menu: window entity is known to clients"] = $menuActor;
+        $ids = array_map(static fn(\kim\present\oremenu\page\Tab $tab) : string => $tab->id, $menu->getTabs());
+        $this->checks["menu: tabs of Minecoon"] = $ids === [
+            "minecoon:island", "minecoon:facilities", "minecoon:members", "minecoon:ranking", "minecoon:visit", "minecoon:help"
+        ] ? true : implode(",", $ids);
+        $this->checks["menu: pack registered"] = $server->getResourcePackManager()->getPackById("56a099d7-64fd-44dd-91be-b8665baaa331") !== null;
+
+        // the slots of a window, with items of the real server (the unit test needs the encoding extension)
+        $noop = static fn(\kim\present\oremenu\window\MenuSession $session) => null;
+        $page = static fn(\kim\present\oremenu\window\MenuSession $session) : \kim\present\oremenu\page\Page => new \kim\present\oremenu\page\Page();
+        $inventory = new \kim\present\oremenu\window\MenuInventory(1);
+        \kim\present\oremenu\window\Layout::fill($inventory, "Title", [
+            [new \kim\present\oremenu\page\Tab("a", "A", "grass", "S", page: $page), "A", "S"],
+            [new \kim\present\oremenu\page\Tab("b", "B", "book", "S", page: $page), "B", "S"]
+        ], "b", new \kim\present\oremenu\page\Page("H", "Body", [new \kim\present\oremenu\page\Button("Row", "emerald", $noop)]), static fn($tab) => $noop);
+        $Layout = \kim\present\oremenu\window\Layout::class;
+        $this->checks["menu: slots of a window"] = $inventory->getItem($Layout::SLOT_SECTION)->getCustomName() === "S"
+            && $inventory->getItem($Layout::SLOT_TAB + 1)->getCustomName() === "A"
+            && $inventory->getItem($Layout::SLOT_TAB + 2)->getCustomName() === "B" . $Layout::SELECTED
+            && $inventory->getItem($Layout::SLOT_SECTION + 1)->isNull()
+            && $inventory->getItem($Layout::SLOT_BODY)->getCustomName() === "Body"
+            && $inventory->getItem($Layout::SLOT_ROW)->getCustomName() === "Row"
+            && $inventory->getItem($Layout::SLOT_ROW)->getCount() > 1
+            && isset($inventory->actions[$Layout::SLOT_ROW], $inventory->actions[$Layout::SLOT_TAB + 1]);
     }
 
     /**

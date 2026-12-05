@@ -1,0 +1,37 @@
+# OreMenu 설정 / OreMenu settings
+
+# 창 맨 위의 제목 / Title on top of the window
+title: "§lMinecoon"
+
+# 메뉴 아이템: 모든 월드에서 핫바의 정한 칸에 있고(버리기·옮기기 불가, 죽어도 남음), 사용하면 메뉴가 열립니다
+# The menu item: in its hotbar slot in every world (it cannot be dropped or moved, and stays after a death). Using it
+# opens the menu
+menu-item:
+  enabled: true
+  # 아이템 종류(아이템 이름) / Kind of item (item name)
+  item: compass
+  name: "§e§l메뉴 §r§7(사용하기)"
+  # 핫바 칸(0~8) / Hotbar slot (0-8)
+  slot: 8
+  # 기본 월드(로비)에서는 손이 메뉴 아이템에 고정됨 / In the default world (the lobby) the hand stays on the item
+  hold-in-default-world: true
+
+# 설정으로 더하는 탭. 다른 플러그인(Minecoon 등)이 더하는 탭 뒤에 붙습니다(order 기본 100)
+# Tabs added by this config, after the tabs other plugins (such as Minecoon) add (order 100 by default)
+#
+# 예 / Example:
+#   - name: "규칙"
+#     icon: book
+#     section: "서버"
+#     heading: "§l서버 규칙"
+#     body:
+#       - "1. 다른 플레이어를 존중하세요"
+#     # 아래 버튼 목록(최대 6개)과 초록 버튼은 그 명령어를 플레이어가 입력한 것처럼 실행합니다
+#     # The buttons (6 at most) and the green button run their command as if the player typed it
+#     buttons:
+#       - { name: "디스코드 주소", icon: paper, command: "discord" }
+#     primary: { name: "로비로", command: "spawn" }
+#   # heading·body 없이 command만 있으면 탭을 고르는 즉시 명령어를 실행합니다
+#   # With a command and no heading or body, choosing the tab runs the command
+#   - { name: "상점", icon: emerald, command: "shop" }
+pages: []
