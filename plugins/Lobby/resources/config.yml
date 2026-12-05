@@ -1,0 +1,13 @@
+# 로비 설정 / Lobby settings
+
+# 로비 월드 폴더 이름. 비우면 기본 월드(server.properties의 level-name)
+# Folder name of the lobby world. Empty: the default world (level-name of server.properties)
+world: ""
+
+# 접속하면 로비 스폰으로 보냄 / Send players to the lobby spawn when they join
+spawn-on-join: true
+
+# 로비 보호: 블록 부수기·놓기(lobby.build 권한 제외), 피해, 배고픔을 막고, 공허로 떨어지면 스폰으로 돌려보냄
+# Protect the lobby: no breaking or placing (except with lobby.build), no damage, no hunger, and a fall into the void
+# brings the player back to the spawn
+protect: true

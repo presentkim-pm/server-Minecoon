@@ -14,6 +14,7 @@ use kim\present\minecoon\Main;
 use pocketmine\event\block\BlockBreakEvent;
 use pocketmine\event\block\BlockPlaceEvent;
 use pocketmine\event\Listener;
+use pocketmine\event\player\PlayerJoinEvent;
 use pocketmine\event\player\PlayerQuitEvent;
 use pocketmine\math\Vector3;
 use pocketmine\player\Player;
@@ -25,6 +26,14 @@ use function intdiv;
 
 final readonly class IslandListener implements Listener{
     public function __construct(private Main $plugin){}
+
+    /** A player new to the server is told how to start */
+    public function onJoin(PlayerJoinEvent $event) : void{
+        $player = $event->getPlayer();
+        if(!$player->hasPlayedBefore()){
+            $this->plugin->getTutorial()->welcome($player);
+        }
+    }
 
     /**
      * An island closes when the last of its owner and managers leaves the server. Its members and visitors cannot stay

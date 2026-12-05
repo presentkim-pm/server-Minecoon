@@ -35,7 +35,8 @@ final class Island{
         private int $savedAt,
         private int $prestige = 0,
         private string $ownerName = "",
-        private bool $public = false
+        private bool $public = false,
+        private int $tutorial = 0
     ){}
 
     /** Whether anyone may visit the island while it is open */
@@ -103,6 +104,16 @@ final class Island{
     /** Unix time of the last save. */
     public function getSavedAt() : int{
         return $this->savedAt;
+    }
+
+    /** The last tutorial step the owner reached (TutorialStep value), 0 before the first */
+    public function getTutorial() : int{
+        return $this->tutorial;
+    }
+
+    public function setTutorial(int $tutorial) : void{
+        $this->tutorial = $tutorial;
+        $this->dirty = true;
     }
 
     /** Rebirths of the island */

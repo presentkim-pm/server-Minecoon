@@ -80,13 +80,15 @@ final readonly class Settings{
      * @param string                  $islandTemplate PhaseWorld template name of the islands
      * @param array<array-key, mixed> $command        the `command` section for libcommand's CommandConfigData
      * @param string                  $resourcePack   one of the PACK_ constants
+     * @param bool                    $tutorial       show the hints of the tutorial to new players
      */
     public function __construct(
         public int $autosaveTicks,
         public array $database,
         public string $islandTemplate,
         public array $command,
-        public string $resourcePack = self::PACK_REQUIRED
+        public string $resourcePack = self::PACK_REQUIRED,
+        public bool $tutorial = true
     ){}
 
     /**
@@ -99,7 +101,8 @@ final readonly class Settings{
             database: $reader->section("database")->withSharedEnv("LIBDB")->resolve(self::DEFAULT_DATABASE_CONFIG),
             islandTemplate: $reader->section("island")->string("template", self::DEFAULT_ISLAND_TEMPLATE),
             command: $reader->has("command") ? $reader->section("command")->getAll() : self::DEFAULT_COMMAND,
-            resourcePack: $reader->choice("resource-pack", [self::PACK_REQUIRED, self::PACK_OPTIONAL, self::PACK_OFF], self::PACK_REQUIRED)
+            resourcePack: $reader->choice("resource-pack", [self::PACK_REQUIRED, self::PACK_OPTIONAL, self::PACK_OFF], self::PACK_REQUIRED),
+            tutorial: $reader->bool("tutorial", true)
         );
     }
 }

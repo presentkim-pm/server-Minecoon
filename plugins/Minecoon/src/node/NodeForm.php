@@ -17,6 +17,7 @@ use kim\present\libasynform\SimpleForm;
 use kim\present\minecoon\island\Currencies;
 use kim\present\minecoon\island\OpenIsland;
 use kim\present\minecoon\Main;
+use kim\present\minecoon\tutorial\TutorialStep;
 use pocketmine\form\FormValidationException;
 use pocketmine\player\Player;
 use pocketmine\utils\TextFormat;
@@ -102,7 +103,11 @@ final readonly class NodeForm{
         }
         $name = $this->plugin->nodeName($node->id, $player);
         $cost = $this->tree->getNextCost($island, $node)->format();
-        return match($this->tree->buy($island, $node->id)){
+        $result = $this->tree->buy($island, $node->id);
+        if($result === NodeBuyResult::BOUGHT){
+            $this->plugin->getTutorial()->reach($island, TutorialStep::NODE, $player);
+        }
+        return match($result){
             NodeBuyResult::BOUGHT => $this->plugin->translate(self::key("node.buy.done", $node), [
                 $name,
                 (string) $island->getNodeLevel($node->id),

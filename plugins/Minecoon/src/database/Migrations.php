@@ -13,6 +13,7 @@ namespace kim\present\minecoon\database;
 use Closure;
 use Generator;
 use kim\present\libdb\Transaction;
+use kim\present\minecoon\tutorial\TutorialStep;
 
 /**
  * Numbered schema steps of the plugin, applied once by libdb's `migrate()`.
@@ -50,6 +51,12 @@ final class Migrations{
             5 => static function(Transaction $tx) : Generator{
                 yield from self::addColumn($tx, "islands", "is_public", "INTEGER NOT NULL DEFAULT 0");
             },
+            6 => static function(Transaction $tx) : Generator{
+                if(yield from self::addColumn($tx, "islands", "tutorial", "INTEGER NOT NULL DEFAULT 0")){
+                    // the islands made before the tutorial existed have nothing left to learn
+                    yield from $tx->raw("UPDATE islands SET tutorial = " . TutorialStep::last()->value)->run();
+                }
+            },
         ];
     }
 
@@ -57,7 +64,7 @@ final class Migrations{
      * Adds the column if the table does not have it yet. MySQL commits an ALTER TABLE at once, so a step that stopped
      * after it runs again at the next start and must not fail then.
      *
-     * @return Generator<mixed, mixed, mixed, void>
+     * @return Generator<mixed, mixed, mixed, bool> whether the column was added
      */
     private static function addColumn(Transaction $tx, string $table, string $column, string $definition) : Generator{
         $found = yield from $tx->raw([
@@ -67,6 +74,8 @@ final class Migrations{
         ])->fetchAll();
         if($found === []){
             yield from $tx->raw("ALTER TABLE $table ADD COLUMN $column $definition")->run();
+            return true;
         }
+        return false;
     }
 }

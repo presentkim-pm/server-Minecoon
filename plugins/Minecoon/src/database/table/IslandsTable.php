@@ -31,6 +31,8 @@ final class IslandsTable extends Table{
     public readonly Column $ownerName;
     /** @var Column<bool> anyone may visit the island while it is open */
     public readonly Column $public;
+    /** @var Column<int> the last tutorial step the owner reached, see TutorialStep */
+    public readonly Column $tutorial;
 
     public function __construct(){
         parent::__construct("islands");
@@ -42,5 +44,6 @@ final class IslandsTable extends Table{
         $this->score = $this->double("score")->default(0.0);
         $this->ownerName = $this->varchar("owner_name", 32)->default("");
         $this->public = $this->bool("is_public")->default(false);
+        $this->tutorial = $this->integer("tutorial")->default(0);
     }
 }

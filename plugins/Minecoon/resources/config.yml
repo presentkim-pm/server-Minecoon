@@ -10,6 +10,9 @@ autosave-interval: 300
 # see the plain forms), off (not registered)
 resource-pack: required
 
+# 처음 온 플레이어에게 튜토리얼 안내(제목과 채팅)를 보여 줌 / Show the tutorial hints (titles and chat) to new players
+tutorial: true
+
 # 섬 / Islands
 island:
   # 섬 월드로 쓰는 PhaseWorld 템플릿 이름. 템플릿은 플러그인이 만듭니다

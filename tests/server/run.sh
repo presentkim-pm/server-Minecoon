@@ -61,7 +61,7 @@ MINECOON_PHASEWORLD_VERSION="$PHASEWORLD_VERSION" MINECOON_BUILDER="$BUILDER" "$
 ls "$WORK/plugins"
 
 # 3. run
-printf 'motd=Minecoon test\nserver-port=19132\nserver-portv6=19133\nenable-ipv6=off\n' > "$WORK/data/server.properties"
+printf 'motd=Minecoon test\nserver-port=19132\nserver-portv6=19133\nenable-ipv6=off\nlevel-type=lobby\n' > "$WORK/data/server.properties"
 LOG="$WORK/server.log"
 set +e
 timeout "$TIMEOUT" "$PHP" "$SERVER_PHAR" --no-wizard --disable-ansi --data="$WORK/data" --plugins="$WORK/plugins" \

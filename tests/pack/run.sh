@@ -41,6 +41,7 @@ fail(){ echo "$1" >&2; exit 1; }
 [ "$up" == "yes" ] || fail "The server did not get ready in ${TIMEOUT}s"
 [ "$code" -eq 0 ] || fail "The server exited with code $code"
 grep -q "Enabling PhaseWorld" "$LOG" || fail "PhaseWorld was not enabled"
+grep -q "Enabling Lobby" "$LOG" || fail "Lobby was not enabled"
 grep -q "Disabling Minecoon" "$LOG" || fail "Minecoon was not disabled cleanly"
 if grep -E '/(ERROR|CRITICAL|EMERGENCY)\]|PHP (Fatal|Warning)' "$LOG"; then
     fail "The server log has errors"

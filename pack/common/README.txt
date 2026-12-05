@@ -8,7 +8,7 @@ Minecoon {{VERSION}}
 
   - PHP 8.4 ({{PHP_TAG}}, pmmp/PHP-Binaries)
   - axolotl-pm/PocketMine-MP {{SERVER_VERSION}} (PocketMine-MP.phar)
-  - plugins/: Minecoon, PhaseWorld
+  - plugins/: Minecoon, PhaseWorld, Lobby
 
 실행
   리눅스:  ./start.sh      (꺼지면 다시 켜려면 ./start.sh -l)
@@ -22,7 +22,11 @@ Minecoon {{VERSION}}
   plugin_data/Minecoon/config.yml         자동 저장 간격, 리소스팩, 명령어 이름
   plugin_data/Minecoon/facilities.yml     시설과 자원의 가격
   plugin_data/Minecoon/nodes.yml          업그레이드 노드 트리
+  plugin_data/Lobby/config.yml            로비 월드, 접속 시 로비로 보내기, 로비 보호
   (plugin_data 파일은 처음 실행할 때 만들어집니다)
+
+  처음 접속한 플레이어는 로비(공중에 뜬 원형 광장)에서 시작하고, 튜토리얼 안내를 따라 /섬 으로 자기 섬을 만듭니다.
+  로비에서 블록을 부수거나 놓으려면 lobby.build 권한(기본: OP)이 필요합니다.
 
   섬 데이터는 plugin_data/Minecoon 아래 SQLite DB와 PhaseWorld 월드에 저장됩니다.
   업데이트할 때는 PocketMine-MP.phar, bin/, plugins/ 만 바꾸고 나머지는 그대로 두세요.
