@@ -40,5 +40,6 @@ final class ProductionTicker extends Task{
             }
         }
         $this->plugin->getHud()->hideOthers($shown);
+        $this->plugin->getSites()->syncAll($this->plugin->getIslands()->getAll());
     }
 }

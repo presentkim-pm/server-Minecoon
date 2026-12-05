@@ -10,7 +10,6 @@ declare(strict_types=1);
 
 namespace kim\present\minecoon\world;
 
-use pocketmine\block\Block;
 use pocketmine\block\VanillaBlocks;
 use pocketmine\world\ChunkManager;
 use pocketmine\world\format\Chunk;
@@ -21,8 +20,8 @@ use function max;
 use function min;
 
 /**
- * The starting island: a small grass island floating in the void, with an oak tree (the first lumber yard) and a
- * patch of stone and coal (the first mine). Everything outside the island is empty.
+ * The starting island: a small grass island floating in the void. Everything outside the island is empty. The
+ * facilities are built on it by FacilitySites.
  *
  * Instances of the island template are generated with this class, so changing it changes the islands that are
  * opened afterwards (the blocks of islands are not saved yet).
@@ -68,55 +67,7 @@ final class IslandGenerator extends Generator{
         for($y = max(self::SURFACE_Y - 3, self::SURFACE_Y - $depth); $y < self::SURFACE_Y; ++$y){
             $world->setBlockAt($x, $y, $z, VanillaBlocks::DIRT());
         }
-        $world->setBlockAt($x, self::SURFACE_Y, $z, $this->surfaceBlock($x, $z));
-
-        $tree = $this->treeBlock($x, $z);
-        foreach($tree as $y => $block){
-            $world->setBlockAt($x, $y, $z, $block);
-        }
-    }
-
-    /** The mine: a 4×4 patch of stone with coal, in the south-east corner. */
-    private function surfaceBlock(int $x, int $z) : Block{
-        if($x >= 2 && $x <= 5 && $z >= 2 && $z <= 5){
-            return ($x + $z) % 3 === 0 ? VanillaBlocks::COAL_ORE() : VanillaBlocks::STONE();
-        }
-        return VanillaBlocks::GRASS();
-    }
-
-    /**
-     * The lumber yard: one oak tree in the north-west corner (trunk at -5, -5).
-     *
-     * @return array<int, Block> y => block above the surface of this column
-     */
-    private function treeBlock(int $x, int $z) : array{
-        $dx = abs($x + 5);
-        $dz = abs($z + 5);
-        $blocks = [];
-        if($dx === 0 && $dz === 0){
-            for($y = 1; $y <= 4; ++$y){
-                $blocks[self::SURFACE_Y + $y] = VanillaBlocks::OAK_LOG();
-            }
-            $blocks[self::SURFACE_Y + 5] = self::leaves();
-            $blocks[self::SURFACE_Y + 6] = self::leaves();
-            return $blocks;
-        }
-        if($dx <= 2 && $dz <= 2 && !($dx === 2 && $dz === 2)){
-            $blocks[self::SURFACE_Y + 3] = self::leaves();
-            $blocks[self::SURFACE_Y + 4] = self::leaves();
-        }
-        if($dx <= 1 && $dz <= 1){
-            $blocks[self::SURFACE_Y + 5] = self::leaves();
-            if($dx + $dz <= 1){
-                $blocks[self::SURFACE_Y + 6] = self::leaves();
-            }
-        }
-        return $blocks;
-    }
-
-    /** Leaves that do not decay: the tree has no other logs around to keep them. */
-    private static function leaves() : Block{
-        return VanillaBlocks::OAK_LEAVES()->setNoDecay(true);
+        $world->setBlockAt($x, self::SURFACE_Y, $z, VanillaBlocks::GRASS());
     }
 
     public function populateChunk(ChunkManager $world, int $chunkX, int $chunkZ) : void{

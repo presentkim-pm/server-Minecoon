@@ -31,6 +31,7 @@ use kim\present\minecoon\island\IslandListener;
 use kim\present\minecoon\island\IslandManager;
 use kim\present\minecoon\island\IslandRepository;
 use kim\present\minecoon\menu\GameMenu;
+use kim\present\minecoon\world\FacilitySites;
 use kim\present\minecoon\node\NodeConfig;
 use kim\present\minecoon\node\NodeForm;
 use kim\present\minecoon\node\NodeTree;
@@ -48,6 +49,7 @@ use kim\present\minecoon\world\IslandWorlds;
 use kim\present\phaseworld\instance\InstanceCloseReason;
 use kim\present\phaseworld\PhaseWorld;
 use kim\present\register\resourcepack\ResourcePackRegister;
+use pocketmine\player\Player;
 use pocketmine\command\CommandSender;
 use pocketmine\plugin\PluginBase;
 use pocketmine\resourcepacks\ResourcePackException;
@@ -75,6 +77,8 @@ final class Main extends PluginBase implements TranslatorHolder{
     private IslandRepository $islandRepository;
     private NodeForm $nodeForm;
     private IslandHud $hud;
+    private FacilitySites $sites;
+    private ?GameMenu $menu = null;
     private IslandCommand $command;
     private Tutorial $tutorial;
     private OfflineProgress $offline;
@@ -205,6 +209,8 @@ final class Main extends PluginBase implements TranslatorHolder{
         $this->getServer()->getPluginManager()->registerEvents(new HarvestListener($this, $this->islands, $this->production), $this);
         $this->hud = new IslandHud($this);
         $this->getServer()->getPluginManager()->registerEvents($this->hud, $this);
+        $this->sites = new FacilitySites($this, $this->islands);
+        $this->getServer()->getPluginManager()->registerEvents($this->sites, $this);
         $this->getScheduler()->scheduleRepeatingTask(new ProductionTicker($this, $this->production), ProductionTicker::PERIOD);
 
         CompletionRegistry::getInstance()->activate($this);
@@ -212,7 +218,7 @@ final class Main extends PluginBase implements TranslatorHolder{
         $this->getServer()->getCommandMap()->register($this->getName(), $this->command);
         $menu = $this->getServer()->getPluginManager()->getPlugin(GameMenu::PLUGIN);
         if($menu !== null && $menu->isEnabled()){
-            GameMenu::register($this, $menu);
+            $this->menu = GameMenu::register($this, $menu);
         }
 
         $phaseWorld->addInstancePreCloseHook(function(World $world, string $instanceName, InstanceCloseReason $reason) : void{
@@ -337,6 +343,16 @@ final class Main extends PluginBase implements TranslatorHolder{
     /** The name of a facility in the language of the sender: `facility.<id>` of the locale files, or the id itself. */
     public function getHud() : IslandHud{
         return $this->hud;
+    }
+
+    /** The facilities built in the island worlds */
+    public function getSites() : FacilitySites{
+        return $this->sites;
+    }
+
+    /** Opens the menu on the page of the facility, when the menu plugin is there */
+    public function openFacility(Player $player, string $facility) : void{
+        $this->menu?->openFacility($player, $facility);
     }
 
     /** The command, whose actions the menu runs too */
