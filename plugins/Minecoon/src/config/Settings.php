@@ -48,6 +48,9 @@ final readonly class Settings{
             "go" => ["name" => "go", "aliases" => ["이동"], "permission" => "true"],
             "leave" => ["name" => "leave", "aliases" => ["나가기"], "permission" => "true"],
             "info" => ["name" => "info", "aliases" => ["정보"], "permission" => "true"],
+            "sell" => ["name" => "sell", "aliases" => ["판매"], "permission" => "true"],
+            "facilities" => ["name" => "facilities", "aliases" => ["시설"], "permission" => "true"],
+            "buy" => ["name" => "buy", "aliases" => ["구매"], "permission" => "true"],
             "help" => ["name" => "help", "aliases" => ["도움말", "?"], "permission" => "true"]
         ]
     ];

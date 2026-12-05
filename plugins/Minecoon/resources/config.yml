@@ -30,6 +30,18 @@ command:
       name: info
       aliases: ["정보"]
       permission: "true"
+    sell:
+      name: sell
+      aliases: ["판매"]
+      permission: "true"
+    facilities:
+      name: facilities
+      aliases: ["시설"]
+      permission: "true"
+    buy:
+      name: buy
+      aliases: ["구매"]
+      permission: "true"
     help:
       name: help
       aliases: ["도움말", "?"]

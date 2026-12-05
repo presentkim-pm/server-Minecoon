@@ -34,10 +34,12 @@ final class IslandManager{
     /** @var array<string, list<array{Closure(OpenIsland) : void, Closure(Throwable) : void}>> owner uuid => waiters */
     private array $opening = [];
 
+    /** @param Closure(Island) : void $initializer sets up an island that open() creates, like its starting facilities */
     public function __construct(
         private readonly Server $server,
         private readonly IslandRepository $repository,
-        private readonly IslandWorlds $worlds
+        private readonly IslandWorlds $worlds,
+        private readonly Closure $initializer
     ){}
 
     public function get(string $owner) : ?OpenIsland{
@@ -74,7 +76,11 @@ final class IslandManager{
 
         $this->opening[$owner] = [];
         try{
-            $island = (yield from $this->repository->load($owner)) ?? (yield from $this->repository->create($owner));
+            $island = yield from $this->repository->load($owner);
+            if($island === null){
+                $island = yield from $this->repository->create($owner);
+                ($this->initializer)($island);
+            }
             $opened = new OpenIsland($island, $this->worlds->create());
         }catch(Throwable $e){
             foreach($this->takeWaiters($owner) as [, $reject]){

@@ -14,6 +14,7 @@ namespace minecoontest;
 use Closure;
 use Generator;
 use kim\present\minecoon\libs\SOFe\AwaitGenerator\Await;
+use kim\present\minecoon\island\Currencies;
 use kim\present\minecoon\Main as Minecoon;
 use kim\present\minecoon\world\IslandGenerator;
 use pocketmine\block\VanillaBlocks;
@@ -68,7 +69,16 @@ final class Main extends PluginBase{
         $this->checks["generator: coal ore of the mine"] = $opened->world->getBlockAt(3, $surface, 3)->hasSameTypeId(VanillaBlocks::COAL_ORE());
         $this->checks["generator: void outside"] = $opened->world->getBlockAt(20, $surface, 20)->hasSameTypeId(VanillaBlocks::AIR());
 
-        $opened->island->add("coin", 42);
+        $island = $opened->island;
+        $this->checks["production: starting lumber yard"] = $island->getFacility("oak_lumber")->count === 1;
+        yield from $this->sleep(50); // 2.5 s: two or three production ticks
+        $logs = $island->get(Currencies::resource("oak_log"));
+        $this->checks["production: logs were made"] = $logs->greaterThan(0);
+        $earned = $minecoon->getProduction()->sellAll($island);
+        $this->checks["production: sold for coins"] = !$earned->isZero() && $island->get(Currencies::COIN)->equals($earned);
+        $island->spend(Currencies::COIN, $island->get(Currencies::COIN)); // back to 0 for the save check below
+
+        $island->add(Currencies::COIN, 42);
         $id = $opened->island->getId();
         yield from $islands->close(self::OWNER);
         $this->checks["close: forgotten"] = $islands->get(self::OWNER) === null;
@@ -76,9 +86,17 @@ final class Main extends PluginBase{
 
         $again = yield from $islands->open(self::OWNER);
         $this->checks["reopen: same island id"] = $again->island->getId() === $id;
-        $this->checks["reopen: coins were saved"] = $again->island->get("coin")->equals(42);
+        $this->checks["reopen: coins were saved"] = $again->island->get(Currencies::COIN)->equals(42);
+        $this->checks["reopen: facilities were saved"] = $again->island->getFacility("oak_lumber")->count === 1;
         $this->checks["reopen: new world"] = $again->world !== $opened->world;
         yield from $islands->close(self::OWNER);
+    }
+
+    /** @return Generator<mixed, mixed, mixed, void> */
+    private function sleep(int $ticks) : Generator{
+        yield from Await::promise(function(Closure $resolve) use ($ticks) : void{
+            $this->getScheduler()->scheduleDelayedTask(new ClosureTask(static fn() => $resolve()), $ticks);
+        });
     }
 
     /** @return Generator<mixed, mixed, mixed, void> */
