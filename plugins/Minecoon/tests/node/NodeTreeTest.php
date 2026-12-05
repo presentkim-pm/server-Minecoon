@@ -84,11 +84,12 @@ final class NodeTreeTest extends TestCase{
         self::assertSame(NodeBuyResult::UNKNOWN, $tree->buy($island, "ghost"));
         self::assertSame(NodeBuyResult::NOT_ENOUGH, $tree->buy($island, "oak_growth"));
 
+        $node = $tree->getConfig()->nodes["oak_growth"];
         $island->add(Currencies::COIN, 100);
-        self::assertSame(NodeBuyResult::BOUGHT, $tree->buy($island, "oak_growth")); // 10
-        self::assertSame(NodeBuyResult::BOUGHT, $tree->buy($island, "oak_growth")); // 11.5
+        self::assertSame(NodeBuyResult::BOUGHT, $tree->buy($island, "oak_growth")); // cost
+        self::assertSame(NodeBuyResult::BOUGHT, $tree->buy($island, "oak_growth")); // cost × growth
         self::assertSame(2, $island->getNodeLevel("oak_growth"));
-        self::assertEqualsWithDelta(78.5, $island->get(Currencies::COIN)->toFloat(), 1e-9);
+        self::assertEqualsWithDelta(100 - $node->cost * (1 + $node->costGrowth), $island->get(Currencies::COIN)->toFloat(), 1e-9);
         // one connection is enough: hard_pickaxe requires stone_growth OR coal_growth
         $island->setNodeLevel("stone_growth", 1);
         self::assertSame(NodeState::AVAILABLE, $tree->getState($island, $tree->getConfig()->nodes["hard_pickaxe"]));
@@ -98,16 +99,17 @@ final class NodeTreeTest extends TestCase{
         $tree = self::tree();
         $production = new Production(ProductionConfig::load(ConfigReader::fromArray(ProductionConfig::DEFAULTS)), $tree);
         $island = self::island();
+        $base = ProductionConfig::load(ConfigReader::fromArray(ProductionConfig::DEFAULTS))->facilities["oak_lumber"]->base;
         $island->setFacility("oak_lumber", new FacilityState(2, 1));
-        self::assertTrue($production->getRates($island)["oak_log"]->equals(1)); // 0.5 × 2
+        self::assertEqualsWithDelta($base * 2, $production->getRates($island)["oak_log"]->toFloat(), 1e-9);
 
         $island->setNodeLevel("clearing", 1);
         $island->setNodeLevel("oak_growth", 5);   // +50%
         $island->setNodeLevel("sharp_axe", 1);    // ×2
-        self::assertEqualsWithDelta(3.0, $production->getRates($island)["oak_log"]->toFloat(), 1e-9);
+        self::assertEqualsWithDelta($base * 2 * 1.5 * 2, $production->getRates($island)["oak_log"]->toFloat(), 1e-9);
 
         $island->setNodeLevel("synergy", 1);      // +1% × (1 + 5 + 1 + 1) levels
-        self::assertEqualsWithDelta(0.5 * 2 * 1.58 * 2, $production->getRates($island)["oak_log"]->toFloat(), 1e-9);
+        self::assertEqualsWithDelta($base * 2 * 1.58 * 2, $production->getRates($island)["oak_log"]->toFloat(), 1e-9);
 
         $island->setNodeLevel("trade", 2);        // +10% price
         $island->add(Currencies::resource("oak_log"), 10);

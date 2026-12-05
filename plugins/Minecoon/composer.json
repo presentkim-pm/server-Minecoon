@@ -45,12 +45,14 @@
   },
   "autoload-dev": {
     "psr-4": {
-      "kim\\present\\minecoon\\tests\\": "tests/"
+      "kim\\present\\minecoon\\tests\\": "tests/",
+      "kim\\present\\minecoon\\tools\\": "tools/"
     }
   },
   "scripts": {
     "test": "phpunit",
     "analyse": "phpstan analyse --no-progress",
+    "simulate": "@php tools/simulate.php",
     "build": "@php -d phar.readonly=0 ../../.plugin-builder/build/build-plugin.php . --out ../../.releases"
   },
   "config": {

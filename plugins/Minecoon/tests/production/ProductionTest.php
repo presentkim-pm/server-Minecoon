@@ -65,11 +65,12 @@ final class ProductionTest extends TestCase{
     public function testRateAndProduce() : void{
         $production = new Production(self::config());
         $island = self::island();
-        $island->setFacility("oak_lumber", new FacilityState(4, 3)); // 0.5 × 4 × (1 + 0.25 × 2) = 3
-        self::assertTrue($production->getRates($island)["oak_log"]->equals(3));
+        $base = self::config()->facilities["oak_lumber"]->base;
+        $island->setFacility("oak_lumber", new FacilityState(4, 3)); // base × 4 × (1 + 0.25 × 2)
+        self::assertEqualsWithDelta($base * 6, $production->getRates($island)["oak_log"]->toFloat(), 1e-9);
 
         $production->produce($island, 2.0);
-        self::assertTrue($island->get(Currencies::resource("oak_log"))->equals(6));
+        self::assertEqualsWithDelta($base * 12, $island->get(Currencies::resource("oak_log"))->toFloat(), 1e-9);
         self::assertTrue($island->get(Currencies::resource("stone"))->isZero());
     }
 
@@ -89,8 +90,8 @@ final class ProductionTest extends TestCase{
         };
         $production = new Production(self::config(), $modifier);
         $island = self::island();
-        $island->setFacility("oak_lumber", new FacilityState(2, 1)); // 0.5 × 2 × 1.5 × 2 = 3
-        self::assertTrue($production->getRates($island)["oak_log"]->equals(3));
+        $island->setFacility("oak_lumber", new FacilityState(2, 1)); // base × 2 × 1.5 × 2
+        self::assertEqualsWithDelta(self::config()->facilities["oak_lumber"]->base * 6, $production->getRates($island)["oak_log"]->toFloat(), 1e-9);
     }
 
     public function testBuy() : void{
@@ -100,14 +101,16 @@ final class ProductionTest extends TestCase{
         self::assertSame(BuyResult::UNKNOWN, $production->buy($island, "nothing"));
         self::assertSame(BuyResult::LOCKED, $production->buy($island, "stone_mine"));
 
+        $oak = self::config()->facilities["oak_lumber"];
         $island->add(Currencies::COIN, 100);
-        self::assertSame(BuyResult::BOUGHT, $production->buy($island, "oak_lumber")); // 10
-        self::assertSame(BuyResult::BOUGHT, $production->buy($island, "oak_lumber")); // 11.5
+        self::assertSame(BuyResult::BOUGHT, $production->buy($island, "oak_lumber")); // cost
+        self::assertSame(BuyResult::BOUGHT, $production->buy($island, "oak_lumber")); // cost × growth
         self::assertSame(2, $island->getFacility("oak_lumber")->count);
-        self::assertEqualsWithDelta(78.5, $island->get(Currencies::COIN)->toFloat(), 1e-9);
-        self::assertEqualsWithDelta(10 * 1.15 ** 2, $production->getNextCost($island, self::config()->facilities["oak_lumber"])->toFloat(), 1e-9);
+        self::assertEqualsWithDelta(100 - $oak->cost * (1 + $oak->costGrowth), $island->get(Currencies::COIN)->toFloat(), 1e-9);
+        self::assertEqualsWithDelta($oak->cost * $oak->costGrowth ** 2, $production->getNextCost($island, $oak)->toFloat(), 1e-9);
 
         $island->setNodeLevel("mining", 1);
+        $island->add(Currencies::COIN, 1000);
         self::assertSame(BuyResult::BOUGHT, $production->buy($island, "stone_mine"));
     }
 

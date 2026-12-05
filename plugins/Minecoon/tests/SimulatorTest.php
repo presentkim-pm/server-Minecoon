@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+namespace kim\present\minecoon\tests;
+
+use kim\present\configreader\ConfigReader;
+use kim\present\minecoon\island\Island;
+use kim\present\minecoon\node\NodeConfig;
+use kim\present\minecoon\node\NodeTree;
+use kim\present\minecoon\production\Production;
+use kim\present\minecoon\production\ProductionConfig;
+use kim\present\minecoon\tools\Simulator;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Guards the balance of the default files: M1 aims at about 30 minutes of play for the first ring. Run
+ * `composer simulate` to see the whole timeline when changing facilities.yml or nodes.yml.
+ */
+final class SimulatorTest extends TestCase{
+
+    public function testFirstRingTakesAboutHalfAnHour() : void{
+        $production = ProductionConfig::load(ConfigReader::fromArray(ProductionConfig::DEFAULTS));
+        $tree = new NodeTree(NodeConfig::load(ConfigReader::fromArray(NodeConfig::DEFAULTS), array_keys($production->facilities)));
+        $simulator = new Simulator(new Production($production, $tree), $tree);
+
+        $done = $simulator->run(new Island(0, "simulator", 0, 0), 2 * 60 * 60);
+        self::assertNotNull($done, "the first ring is not done in two hours");
+        self::assertGreaterThanOrEqual(20 * 60, $done, "the first ring is done too fast");
+        self::assertLessThanOrEqual(45 * 60, $done, "the first ring takes too long");
+
+        $first = $simulator->getEvents()[0] ?? null;
+        self::assertNotNull($first);
+        self::assertLessThanOrEqual(60, $first[0], "nothing to buy in the first minute");
+    }
+}

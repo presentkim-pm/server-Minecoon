@@ -28,16 +28,16 @@ final readonly class ProductionConfig{
         ],
         "facilities" => [
             "oak_lumber" => [
-                "resource" => "oak_log", "base" => 0.5, "level-bonus" => 0.25,
-                "cost" => 10, "cost-growth" => 1.15, "start" => 1, "unlock" => ""
+                "resource" => "oak_log", "base" => 0.3, "level-bonus" => 0.25,
+                "cost" => 8, "cost-growth" => 1.25, "start" => 1, "unlock" => ""
             ],
             "stone_mine" => [
-                "resource" => "stone", "base" => 1, "level-bonus" => 0.25,
-                "cost" => 50, "cost-growth" => 1.15, "start" => 0, "unlock" => "mining"
+                "resource" => "stone", "base" => 0.5, "level-bonus" => 0.25,
+                "cost" => 60, "cost-growth" => 1.25, "start" => 0, "unlock" => "mining"
             ],
             "coal_mine" => [
-                "resource" => "coal", "base" => 0.25, "level-bonus" => 0.25,
-                "cost" => 500, "cost-growth" => 1.15, "start" => 0, "unlock" => "coal"
+                "resource" => "coal", "base" => 0.1, "level-bonus" => 0.25,
+                "cost" => 300, "cost-growth" => 1.25, "start" => 0, "unlock" => "coal"
             ]
         ]
     ];
