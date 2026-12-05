@@ -22,6 +22,8 @@ use pocketmine\scheduler\ClosureTask;
 final class Tutorial{
     /** The hint follows the message of the action that reached the step */
     private const int HINT_DELAY = 20;
+    /** Ticks after the join before the welcome: the client is still loading the world at the join */
+    private const int WELCOME_DELAY = 80;
 
     public function __construct(
         private readonly Main $plugin,
@@ -56,15 +58,27 @@ final class Tutorial{
         return true;
     }
 
-    /** Greets a player who joins the server for the first time */
+    /**
+     * Greets a player who joins the server for the first time. The client still shows the loading screen at the join,
+     * so the title is sent a few seconds later.
+     */
     public function welcome(Player $player) : void{
-        if($this->enabled){
+        if(!$this->enabled){
+            return;
+        }
+        $this->plugin->getScheduler()->scheduleDelayedTask(new ClosureTask(function() use ($player) : void{
+            if(!$player->isConnected()){
+                return;
+            }
             $player->sendTitle(
                 $this->plugin->translate("tutorial.welcome.title", [], $player),
-                $this->plugin->translate("tutorial.welcome.subtitle", [], $player)
+                $this->plugin->translate("tutorial.welcome.subtitle", [], $player),
+                10,
+                100,
+                20
             );
             $player->sendMessage($this->plugin->translate("tutorial.welcome.message", [], $player));
-        }
+        }), self::WELCOME_DELAY);
     }
 
     private function show(Player $player, TutorialStep $step) : void{
