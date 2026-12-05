@@ -324,7 +324,7 @@ final class GameMenu{
             }
             $lines = [$this->t("menu.ranking.earned", [], $player)];
             foreach($earned as $rank => $entry){
-                $lines[] = $this->entry($rank, $entry, $entry->getEarned()->format(), $player);
+                $lines[] = $this->entry($rank, $entry, $entry->getEarned()->floor()->format(), $player);
             }
             $lines[] = "";
             $lines[] = $this->t("menu.ranking.prestige", [], $player);

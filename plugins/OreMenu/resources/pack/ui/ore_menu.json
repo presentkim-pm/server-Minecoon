@@ -456,7 +456,7 @@
     "type": "panel",
     "size": [
       237,
-      120
+      140
     ],
     "controls": [
       {
@@ -1519,31 +1519,6 @@
         }
       },
       {
-        "banner": {
-          "type": "stack_panel",
-          "orientation": "vertical",
-          "size": [
-            253,
-            18
-          ],
-          "offset": [
-            126,
-            25
-          ],
-          "anchor_from": "top_left",
-          "anchor_to": "top_left",
-          "layer": 3,
-          "collection_name": "container_items",
-          "controls": [
-            {
-              "part@ore_menu.banner": {
-                "collection_index": 19
-              }
-            }
-          ]
-        }
-      },
-      {
         "heading": {
           "type": "stack_panel",
           "orientation": "vertical",
@@ -1553,7 +1528,7 @@
           ],
           "offset": [
             134,
-            45
+            27
           ],
           "anchor_from": "top_left",
           "anchor_to": "top_left",
@@ -1574,11 +1549,11 @@
           "orientation": "vertical",
           "size": [
             237,
-            120
+            140
           ],
           "offset": [
             134,
-            63
+            45
           ],
           "anchor_from": "top_left",
           "anchor_to": "top_left",
@@ -1603,7 +1578,7 @@
           ],
           "offset": [
             134,
-            96
+            76
           ],
           "anchor_from": "top_left",
           "anchor_to": "top_left",
@@ -1628,7 +1603,7 @@
           ],
           "offset": [
             134,
-            115
+            95
           ],
           "anchor_from": "top_left",
           "anchor_to": "top_left",
@@ -1653,7 +1628,7 @@
           ],
           "offset": [
             134,
-            134
+            114
           ],
           "anchor_from": "top_left",
           "anchor_to": "top_left",
@@ -1678,7 +1653,7 @@
           ],
           "offset": [
             134,
-            153
+            133
           ],
           "anchor_from": "top_left",
           "anchor_to": "top_left",
@@ -1703,7 +1678,7 @@
           ],
           "offset": [
             134,
-            172
+            152
           ],
           "anchor_from": "top_left",
           "anchor_to": "top_left",
@@ -1728,7 +1703,7 @@
           ],
           "offset": [
             134,
-            191
+            171
           ],
           "anchor_from": "top_left",
           "anchor_to": "top_left",
@@ -1763,6 +1738,31 @@
             {
               "part@ore_menu.primary": {
                 "collection_index": 22
+              }
+            }
+          ]
+        }
+      },
+      {
+        "banner": {
+          "type": "stack_panel",
+          "orientation": "vertical",
+          "size": [
+            253,
+            18
+          ],
+          "offset": [
+            126,
+            193
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "layer": 3,
+          "collection_name": "container_items",
+          "controls": [
+            {
+              "part@ore_menu.banner": {
+                "collection_index": 19
               }
             }
           ]

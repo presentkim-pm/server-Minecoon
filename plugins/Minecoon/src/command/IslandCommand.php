@@ -149,7 +149,7 @@ final class IslandCommand extends BaseCommand{
                     (string) (int) round($report->efficiency * 100)
                 ], $sender);
                 if(!$report->sold->isZero()){
-                    $message .= " · " . $this->plugin->translate("island.offline.sold", [$report->sold->format()], $sender);
+                    $message .= " · " . $this->plugin->translate("island.offline.sold", [$report->sold->floor()->format()], $sender);
                 }
                 // one line in the chat: what the island did while nobody was there
                 $sender->sendMessage($message);
@@ -191,7 +191,7 @@ final class IslandCommand extends BaseCommand{
         $island = $opened->island;
         $sender->sendMessage($this->plugin->translate("island.info", [
             (string) $island->getId(),
-            $island->get(Currencies::COIN)->format(),
+            $island->get(Currencies::COIN)->floor()->format(),
             (string) $this->plugin->getAreaSize($island)
         ], $sender));
         $sender->sendMessage($this->plugin->translate("island.info.prestige", [
@@ -255,7 +255,7 @@ final class IslandCommand extends BaseCommand{
         }
         return $earned->isZero()
             ? $this->plugin->translate("production.sell.empty", [], $sender)
-            : $this->plugin->translate("production.sell.done", [$earned->format(), $opened->island->get(Currencies::COIN)->format()], $sender);
+            : $this->plugin->translate("production.sell.done", [$earned->floor()->format(), $opened->island->get(Currencies::COIN)->floor()->format()], $sender);
     }
 
     /** @param array<int|string, mixed> $args */
@@ -270,7 +270,7 @@ final class IslandCommand extends BaseCommand{
         }
         $production = $this->plugin->getProduction();
         $island = $opened->island;
-        $sender->sendMessage($this->plugin->translate("production.facilities.header", [$island->get(Currencies::COIN)->format()], $sender));
+        $sender->sendMessage($this->plugin->translate("production.facilities.header", [$island->get(Currencies::COIN)->floor()->format()], $sender));
         foreach($production->getConfig()->facilities as $facility){
             $name = $this->plugin->facilityName($facility->id, $sender);
             if(!$production->isUnlocked($island, $facility)){
@@ -322,7 +322,7 @@ final class IslandCommand extends BaseCommand{
             BuyResult::BOUGHT => $this->plugin->translate("production.buy.done", [
                 $name,
                 (string) $opened->island->getFacility($id)->count,
-                $opened->island->get(Currencies::COIN)->format()
+                $opened->island->get(Currencies::COIN)->floor()->format()
             ], $sender),
             BuyResult::UNKNOWN => $this->plugin->translate("production.buy.unknown", [$id], $sender),
             BuyResult::LOCKED => $this->plugin->translate("production.buy.locked", [$name], $sender),
@@ -433,7 +433,7 @@ final class IslandCommand extends BaseCommand{
             $sender->sendMessage($this->plugin->translate("ranking.earned", [], $sender));
             foreach($earned as $rank => $entry){
                 $sender->sendMessage($this->plugin->translate("ranking.entry", [
-                    (string) ($rank + 1), $this->rankName($entry, $sender), $entry->getEarned()->format()
+                    (string) ($rank + 1), $this->rankName($entry, $sender), $entry->getEarned()->floor()->format()
                 ], $sender));
             }
             $sender->sendMessage($this->plugin->translate("ranking.prestige", [], $sender));
@@ -470,10 +470,10 @@ final class IslandCommand extends BaseCommand{
         $prestige = $this->plugin->getPrestige();
         $earned = $island->get(Currencies::EARNED);
         return $prestige->canRebirth($island)
-            ? $this->plugin->translate("prestige.preview", [$prestige->getPreview($island)->format(), $earned->format()], $player)
+            ? $this->plugin->translate("prestige.preview", [$prestige->getPreview($island)->format(), $earned->floor()->format()], $player)
             : $this->plugin->translate("prestige.notYet", [
                 BigNumber::of($prestige->getConfig()->requirement)->format(),
-                $earned->format()
+                $earned->floor()->format()
             ], $player);
     }
 

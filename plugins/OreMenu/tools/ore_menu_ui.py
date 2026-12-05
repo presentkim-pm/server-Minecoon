@@ -94,7 +94,7 @@ d["banner"] = {"type": "panel", "size": [253, 18], "controls": [{"look@ore_menu.
 d["heading"] = {"type": "panel", "size": [237, 16], "controls": [
     {"text@ore_menu.slot_label": {"color": [1, 1, 1], "$source": "(#hover_text - '§o')"}}
 ]}
-d["body"] = {"type": "panel", "size": [237, 120], "controls": [
+d["body"] = {"type": "panel", "size": [237, 140], "controls": [
     {"text@ore_menu.slot_label": {"size": [237, "default"], **TL, "color": [0.694, 0.698, 0.710], "font_scale_factor": 0.8, "$source": "(#hover_text - '§o')"}}
 ]}
 d["row_face"] = {"type": "panel", "size": ["100%", "100%"], "$row_color|default": [0.192, 0.196, 0.200], "controls": [
@@ -134,11 +134,13 @@ d["primary"] = {"type": "panel", "size": [237, 22], "controls": [
 
 
 content = [
-    at("banner", "banner", SLOT_BANNER, [126, 25], [253, 18]),
-    at("heading", "heading", SLOT_HEADING, [134, 45], [237, 16]),
-    at("body", "body", SLOT_BODY, [134, 63], [237, 120]),
-] + [at(f"row_{i}", "row", SLOT_ROW + i, [134, 96 + i * 19], [237, 18]) for i in range(ROWS)] + [
-    at("primary", "primary", SLOT_PRIMARY, [134, 188], [237, 22])
+    
+    at("heading", "heading", SLOT_HEADING, [134, 27], [237, 16]),
+    at("body", "body", SLOT_BODY, [134, 45], [237, 140]),
+] + [at(f"row_{i}", "row", SLOT_ROW + i, [134, 76 + i * 19], [237, 18]) for i in range(ROWS)] + [
+    at("primary", "primary", SLOT_PRIMARY, [134, 188], [237, 22]),
+    # the result of the last press, under the rows: it takes no room when there is none
+    at("banner", "banner", SLOT_BANNER, [126, 193], [253, 18])
 ]
 d["title_text"] = {"type": "panel", "size": [340, 18], "controls": [
     {"label@ore_menu.slot_label": {"anchor_from": "center", "anchor_to": "center", "color": [0.192, 0.196, 0.200]}}
