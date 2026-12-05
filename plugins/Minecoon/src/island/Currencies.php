@@ -13,6 +13,8 @@ namespace kim\present\minecoon\island;
 /** Keys of the wallet of an island. The resources in the storage are kept in the wallet too, under `resource:<id>`. */
 final class Currencies{
     public const string COIN = "coin";
+    /** Coins earned by selling since the island started, for the gates of the nodes. Never spent. */
+    public const string EARNED = "earned";
     public const string RESOURCE_PREFIX = "resource:";
 
     private function __construct(){}

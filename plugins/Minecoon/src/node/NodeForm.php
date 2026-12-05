@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace kim\present\minecoon\node;
 
 use Generator;
+use kim\present\bignumber\BigNumber;
 use kim\present\libasynform\ModalForm;
 use kim\present\libasynform\SimpleForm;
 use kim\present\minecoon\island\Currencies;
@@ -95,6 +96,11 @@ final readonly class NodeForm{
             NodeBuyResult::UNKNOWN => $this->plugin->translate("node.buy.unknown", [$node->id], $player),
             NodeBuyResult::MAXED => $this->plugin->translate("node.buy.maxed", [$name], $player),
             NodeBuyResult::NOT_CONNECTED => $this->plugin->translate("node.buy.notConnected", [$name], $player),
+            NodeBuyResult::GATED => $this->plugin->translate("node.buy.gated", [
+                $name,
+                BigNumber::of($node->gate)->format(),
+                $island->get(Currencies::EARNED)->format()
+            ], $player),
             NodeBuyResult::NOT_ENOUGH => $this->plugin->translate("node.buy.notEnough", [$name, $cost], $player)
         };
     }
@@ -104,6 +110,10 @@ final readonly class NodeForm{
         return match($this->tree->getState($island, $node)){
             NodeState::MAXED => $this->plugin->translate("node.state.maxed", [(string) $node->maxLevel], $player),
             NodeState::LOCKED => $this->plugin->translate("node.state.locked", [], $player),
+            NodeState::GATED => $this->plugin->translate("node.state.gated", [
+                $island->get(Currencies::EARNED)->format(),
+                BigNumber::of($node->gate)->format()
+            ], $player),
             NodeState::AVAILABLE => $this->plugin->translate("node.state.available", [
                 (string) $island->getNodeLevel($node->id),
                 (string) $node->maxLevel,

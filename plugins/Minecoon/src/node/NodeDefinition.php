@@ -22,6 +22,8 @@ final readonly class NodeDefinition{
      * @param list<string> $targets    facilities the effect applies to, or ["*"] for all
      * @param float        $cost       coins for level 1
      * @param float        $costGrowth the cost of each next level is multiplied by it
+     * @param list<string> $requiresAll nodes that must all be bought as well (a fusion node joins branches)
+     * @param float        $gate       coins the island must have earned in total (by selling) before it can be bought
      */
     public function __construct(
         public string $id,
@@ -33,7 +35,9 @@ final readonly class NodeDefinition{
         public int $maxLevel,
         public float $cost,
         public float $costGrowth,
-        public bool $start
+        public bool $start,
+        public array $requiresAll = [],
+        public float $gate = 0.0
     ){}
 
     public function targets(string $facility) : bool{

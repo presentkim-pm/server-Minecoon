@@ -16,6 +16,8 @@ enum NodeState{
     case MAXED;
     /** Can be bought (connected), maybe not affordable */
     case AVAILABLE;
-    /** None of the nodes it requires is bought */
+    /** None of the nodes it requires is bought, or not all of the nodes of its requires-all */
     case LOCKED;
+    /** Connected, but the island has not earned the coins of its gate yet */
+    case GATED;
 }

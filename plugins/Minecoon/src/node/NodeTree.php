@@ -49,11 +49,22 @@ final readonly class NodeTree implements ProductionModifier{
         if($island->getNodeLevel($node->id) >= $node->maxLevel){
             return NodeState::MAXED;
         }
-        return $this->isConnected($island, $node) ? NodeState::AVAILABLE : NodeState::LOCKED;
+        if(!$this->isConnected($island, $node)){
+            return NodeState::LOCKED;
+        }
+        return $this->isGateOpen($island, $node) ? NodeState::AVAILABLE : NodeState::GATED;
     }
 
-    /** Whether the node is a root or one of the nodes it requires is bought. */
+    /**
+     * Whether the node is a root or one of the nodes it requires is bought, and every node of its requires-all is
+     * bought.
+     */
     public function isConnected(Island $island, NodeDefinition $node) : bool{
+        foreach($node->requiresAll as $required){
+            if($island->getNodeLevel($required) === 0){
+                return false;
+            }
+        }
         if($node->requires === []){
             return true;
         }
@@ -63,6 +74,11 @@ final readonly class NodeTree implements ProductionModifier{
             }
         }
         return false;
+    }
+
+    /** Whether the island has earned the coins of the gate of the node (always for a node without one). */
+    public function isGateOpen(Island $island, NodeDefinition $node) : bool{
+        return $node->gate <= 0.0 || $island->get(Currencies::EARNED)->greaterThanOrEqual($node->gate);
     }
 
     /** Coins for the next level of the node: `cost × costGrowth^level`. */
@@ -78,6 +94,7 @@ final readonly class NodeTree implements ProductionModifier{
         return match($this->getState($island, $node)){
             NodeState::MAXED => NodeBuyResult::MAXED,
             NodeState::LOCKED => NodeBuyResult::NOT_CONNECTED,
+            NodeState::GATED => NodeBuyResult::GATED,
             NodeState::AVAILABLE => $this->pay($island, $node)
         };
     }

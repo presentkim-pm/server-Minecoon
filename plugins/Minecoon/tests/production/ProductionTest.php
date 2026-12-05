@@ -35,8 +35,8 @@ final class ProductionTest extends TestCase{
         $reader = ConfigReader::fromArray($data);
         $config = ProductionConfig::load($reader);
         self::assertSame([], $reader->getWarnings());
-        self::assertSame(["oak_log", "stone", "coal", "birch_log", "copper", "iron"], array_keys($config->resources));
-        self::assertSame(["oak_lumber", "stone_mine", "coal_mine", "birch_lumber", "copper_mine", "iron_mine"], array_keys($config->facilities));
+        self::assertSame(["oak_log", "stone", "coal", "birch_log", "copper", "iron", "gold"], array_keys($config->resources));
+        self::assertSame(["oak_lumber", "stone_mine", "coal_mine", "birch_lumber", "copper_mine", "iron_mine", "gold_mine"], array_keys($config->facilities));
         self::assertSame(100, $config->regrowTicks);
     }
 
@@ -125,7 +125,8 @@ final class ProductionTest extends TestCase{
         self::assertTrue($production->sellAll($island)->equals(20));
         self::assertTrue($island->get(Currencies::COIN)->equals(21));
         self::assertTrue($island->get(Currencies::resource("oak_log"))->isZero());
-        self::assertSame([Currencies::COIN], array_keys($island->getWallet()));
+        self::assertSame([Currencies::COIN, Currencies::EARNED], array_keys($island->getWallet()));
+        self::assertTrue($island->get(Currencies::EARNED)->equals(20)); // the coin that was not sold is not earned
     }
 
     public function testHarvest() : void{
