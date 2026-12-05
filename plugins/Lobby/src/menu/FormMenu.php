@@ -26,6 +26,7 @@ final class FormMenu implements LobbyMenu{
                 private readonly array $entries
             ){}
 
+            /** @return array<string, mixed> */
             public function jsonSerialize() : array{
                 return [
                     "type" => "form",
