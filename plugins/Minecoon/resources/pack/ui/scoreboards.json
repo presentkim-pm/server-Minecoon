@@ -1,14 +1,135 @@
-// The sidebar of Minecoon (hud/Sidebar.php) is a list of lines: the score numbers are hidden, and a line may be wider
-// than the 100 pixels of the vanilla sidebar.
+// The sidebar of Minecoon (hud/Sidebar.php), drawn in two parts (bedrock-research HOST-45):
+// - lines that start with the chip marker (Sidebar::CHIP, "§d§1") are small chips in a row at the top of the screen
+//   (coins and resources);
+// - the other lines are the goal box at the right, under the objective name.
+// A hidden line takes no room in its stack. The score numbers are not drawn.
 {
   "namespace": "scoreboard",
 
-  "scoreboard_sidebar_score": {
-    "text": "",
-    "size": [ 0, 10 ]
+  "minecoon_chip": {
+    "type": "panel",
+    "size": [ "100%c + 3px", 13 ],
+    "bindings": [
+      { "binding_type": "collection", "binding_collection_name": "scoreboard_players", "binding_name": "#player_name_sidebar" },
+      { "binding_type": "view", "source_property_name": "(not ((#player_name_sidebar - '§d§1') = #player_name_sidebar))", "target_property_name": "#visible" }
+    ],
+    "controls": [
+      {
+        "face": {
+          "type": "image",
+          "texture": "textures/ui/White",
+          "color": [ 0.118, 0.118, 0.122 ],
+          "alpha": 0.7,
+          "size": [ "100%c + 8px", 13 ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "controls": [
+            {
+              "text": {
+                "type": "label",
+                "layer": 2,
+                "size": [ "default", 10 ],
+                "offset": [ 0, 1 ],
+                "text": "#text",
+                "color": [ 1, 1, 1 ],
+                "localize": false,
+                "bindings": [
+                  { "binding_type": "collection", "binding_collection_name": "scoreboard_players", "binding_name": "#player_name_sidebar" },
+                  { "binding_type": "view", "source_property_name": "(#player_name_sidebar - '§d§1')", "target_property_name": "#text" }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
   },
 
-  "scoreboard_sidebar_player": {
-    "max_size": [ 200, 10 ]
+  "minecoon_line": {
+    "type": "label",
+    "layer": 2,
+    "size": [ "default", 10 ],
+    "max_size": [ 180, 10 ],
+    "text": "#player_name_sidebar",
+    "color": [ 1, 1, 1 ],
+    "localize": false,
+    "bindings": [
+      { "binding_type": "collection", "binding_collection_name": "scoreboard_players", "binding_name": "#player_name_sidebar" },
+      { "binding_type": "view", "source_property_name": "((#player_name_sidebar - '§d§1') = #player_name_sidebar)", "target_property_name": "#visible" }
+    ]
+  },
+
+  "scoreboard_sidebar": {
+    "type": "panel",
+    "size": [ "100%", "100%" ],
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "controls": [
+      {
+        "chips": {
+          "type": "stack_panel",
+          "orientation": "horizontal",
+          "size": [ "100%c", 13 ],
+          "anchor_from": "top_middle",
+          "anchor_to": "top_middle",
+          "offset": [ 0, 2 ],
+          "collection_name": "scoreboard_players",
+          "factory": { "name": "player_list_factory", "control_name": "scoreboard.minecoon_chip" },
+          "bindings": [
+            { "binding_name": "#scoreboard_sidebar_size", "binding_type": "global", "binding_name_override": "#collection_length" }
+          ]
+        }
+      },
+      {
+        "goal": {
+          "type": "image",
+          "texture": "textures/ui/White",
+          "color": [ 0.118, 0.118, 0.122 ],
+          "alpha": 0.7,
+          "size": [ "100%c + 10px", "100%c + 8px" ],
+          "anchor_from": "right_middle",
+          "anchor_to": "right_middle",
+          "offset": [ -2, 0 ],
+          "controls": [
+            {
+              "content": {
+                "type": "stack_panel",
+                "orientation": "vertical",
+                "size": [ "100%cm", "100%c" ],
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "offset": [ 5, 4 ],
+                "controls": [
+                  {
+                    "name": {
+                      "type": "label",
+                      "layer": 2,
+                      "size": [ "default", 10 ],
+                      "max_size": [ 180, 10 ],
+                      "text": "#objective_sidebar_name",
+                      "localize": false,
+                      "bindings": [ { "binding_name": "#objective_sidebar_name", "binding_type": "global" } ]
+                    }
+                  },
+                  { "gap": { "type": "panel", "size": [ 0, 2 ] } },
+                  {
+                    "lines": {
+                      "type": "stack_panel",
+                      "orientation": "vertical",
+                      "size": [ "100%cm", "100%c" ],
+                      "collection_name": "scoreboard_players",
+                      "factory": { "name": "player_list_factory", "control_name": "scoreboard.minecoon_line" },
+                      "bindings": [
+                        { "binding_name": "#scoreboard_sidebar_size", "binding_type": "global", "binding_name_override": "#collection_length" }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
   }
 }
