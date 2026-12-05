@@ -87,8 +87,13 @@ final class Main extends PluginBase{
         yield from $this->populate($opened->world, 0, 0);
         $surface = IslandGenerator::SURFACE_Y;
         $this->checks["generator: grass at the spawn"] = $opened->world->getBlockAt(0, $surface, 0)->hasSameTypeId(VanillaBlocks::GRASS());
-        $this->checks["generator: oak log of the tree"] = $opened->world->getBlockAt(-5, $surface + 1, -5)->hasSameTypeId(VanillaBlocks::OAK_LOG());
-        $this->checks["generator: coal ore of the mine"] = $opened->world->getBlockAt(3, $surface, 3)->hasSameTypeId(VanillaBlocks::COAL_ORE());
+        $sites = $minecoon->getSites();
+        $sites->sync($opened);
+        $this->checks["sites: the first plot is the lumber yard"] = $sites->facilityAt(-7, -7)?->id === "oak_lumber";
+        $this->checks["sites: a tree for the starting lumber yard"] = $opened->world->getBlockAt(-7, $surface + 1, -7)->hasSameTypeId(VanillaBlocks::OAK_LOG());
+        $this->checks["sites: ground of the lumber yard"] = $opened->world->getBlockAt(-5, $surface, -5)->hasSameTypeId(VanillaBlocks::PODZOL());
+        $this->checks["sites: no second tree yet"] = $opened->world->getBlockAt(-4, $surface + 1, -4)->hasSameTypeId(VanillaBlocks::AIR());
+        $this->checks["sites: a locked mine is grass"] = $opened->world->getBlockAt(-1, $surface, -6)->hasSameTypeId(VanillaBlocks::GRASS());
         $this->checks["generator: void outside"] = $opened->world->getBlockAt(20, $surface, 20)->hasSameTypeId(VanillaBlocks::AIR());
 
         $island = $opened->island;

@@ -49,17 +49,56 @@ final class GameMenu{
     /** Rows of a page with a "next page" row */
     private const int PAGE_ROWS = Page::MAX_ROWS - 1;
 
-    private function __construct(private readonly Main $plugin){}
+    private function __construct(
+        private readonly Main $plugin,
+        private readonly OreMenu $menu
+    ){}
 
     /** Adds the tabs to the menu plugin, when it is OreMenu */
-    public static function register(Main $plugin, Plugin $menu) : void{
+    public static function register(Main $plugin, Plugin $menu) : ?self{
         if(!$menu instanceof OreMenu){
-            return;
+            return null;
         }
-        $game = new self($plugin);
+        $game = new self($plugin, $menu);
         foreach($game->tabs() as $tab){
             $menu->addTab($tab);
         }
+        return $game;
+    }
+
+    /** Opens the menu on the page of the facility (the facilities tab), or shows it when the menu is open */
+    public function openFacility(Player $player, string $id) : void{
+        $this->menu->open($player, self::TAB_FACILITIES);
+        $session = $this->menu->getWindow()?->getSession($player);
+        $session?->showPage($this->facilityPage($session, $id), self::TAB_FACILITIES);
+    }
+
+    /** One facility: what it makes, what the next one costs, and a button to buy it */
+    private function facilityPage(MenuSession $session, string $id, string $banner = "") : Page{
+        $player = $session->getPlayer();
+        $opened = $this->island($player);
+        $production = $this->plugin->getProduction();
+        $facility = $production->getConfig()->facilities[$id] ?? null;
+        if($opened === null || $facility === null){
+            return $this->noIsland($player, $this->t("menu.facilities.heading", [], $player));
+        }
+        $island = $opened->island;
+        $cost = $production->getNextCost($island, $facility)->format();
+        return new Page(
+            $this->t("menu.facility.heading", [$this->plugin->facilityName($id, $player)], $player),
+            $this->t("menu.facility.body", [
+                (string) $island->getFacility($id)->count,
+                $production->getRate($island, $facility)->format(),
+                $this->plugin->resourceName($facility->resource, $player),
+                $island->get(Currencies::COIN)->floor()->format()
+            ], $player),
+            [new Button($this->t("menu.facility.all", [], $player), "chest", fn(MenuSession $s) => $s->showPage($this->facilitiesPage($s, 0), self::TAB_FACILITIES))],
+            new Button($this->t("menu.facility.buy", [$cost], $player), self::resourceIcon($facility->resource), function(MenuSession $s) use ($id) : void{
+                $result = $this->plugin->getIslandCommand()->buy($s->getPlayer(), $id);
+                $s->showPage($this->facilityPage($s, $id, $result), self::TAB_FACILITIES);
+            }),
+            $banner
+        );
     }
 
     /** @return list<Tab> */
