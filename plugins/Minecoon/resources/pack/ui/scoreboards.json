@@ -1,7 +1,8 @@
 // The sidebar of Minecoon (hud/Sidebar.php), drawn in two parts (bedrock-research HOST-45):
 // - lines that start with the chip marker (Sidebar::CHIP, "§d§1") are small chips in a row at the top of the screen
 //   (coins and resources);
-// - the other lines are the goal box at the right, under the objective name.
+// - the other lines are the goal box at the top right, under the objective name: high enough that the subtitle of a
+//   title (in the middle of the screen) does not run into it, low enough to stay under the buttons of touch screens.
 // A hidden line takes no room in its stack. The score numbers are not drawn.
 {
   "namespace": "scoreboard",
@@ -87,9 +88,9 @@
           "color": [ 0.118, 0.118, 0.122 ],
           "alpha": 0.7,
           "size": [ "100%c + 10px", "100%c + 8px" ],
-          "anchor_from": "right_middle",
-          "anchor_to": "right_middle",
-          "offset": [ -2, 0 ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [ -2, 36 ],
           "controls": [
             {
               "content": {

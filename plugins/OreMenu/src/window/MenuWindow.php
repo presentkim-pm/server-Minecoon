@@ -57,6 +57,12 @@ final class MenuWindow implements Listener{
     public const string ACTOR_ID = "oremenu:window";
     /** Name of the menu entity, the title of its container: the pack draws the window of the containers named so */
     public const string MARKER = "§o§m§n§u";
+    /**
+     * Name of the menu entity when the inventory of the player is full: its buttons drop one item instead of
+     * quick-moving the stack to the inventory, which the client does not send without room. A drop makes the client
+     * skip drawing the window for a moment, so it is only the fallback
+     */
+    public const string MARKER_DROP = "§o§m§n§d";
     /** Ticks to wait for the client to confirm the entity before the window is opened anyway */
     private const int OPEN_TIMEOUT = 10;
 
@@ -182,12 +188,17 @@ final class MenuWindow implements Listener{
         );
     }
 
+    /** The name of the window for the player: MARKER_DROP while no slot of the inventory is empty */
+    public static function markerFor(Player $player) : string{
+        return $player->getInventory()->firstEmpty() === -1 ? self::MARKER_DROP : self::MARKER;
+    }
+
     /** The invisible entity whose container is the window */
     private static function addActor(int $actorId, Player $player) : AddActorPacket{
         $metadata = new EntityMetadataCollection();
         $metadata->setGenericFlag(EntityMetadataFlags::INVISIBLE, true);
         $metadata->setGenericFlag(EntityMetadataFlags::IMMOBILE, true);
-        $metadata->setString(EntityMetadataProperties::NAMETAG, self::MARKER);
+        $metadata->setString(EntityMetadataProperties::NAMETAG, self::markerFor($player));
         $metadata->setByte(EntityMetadataProperties::CONTAINER_TYPE, WindowTypes::INVENTORY);
         $metadata->setInt(EntityMetadataProperties::CONTAINER_BASE_SIZE, Layout::SIZE);
         return AddActorPacket::create(

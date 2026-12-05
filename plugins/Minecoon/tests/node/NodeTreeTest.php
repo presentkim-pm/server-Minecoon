@@ -88,7 +88,7 @@ final class NodeTreeTest extends TestCase{
         self::assertSame(NodeBuyResult::BOUGHT, $tree->buy($island, "oak_growth")); // cost
         self::assertSame(NodeBuyResult::BOUGHT, $tree->buy($island, "oak_growth")); // cost × growth
         self::assertSame(2, $island->getNodeLevel("oak_growth"));
-        self::assertEqualsWithDelta(100 - $node->cost * (1 + $node->costGrowth), $island->get(Currencies::COIN)->toFloat(), 1e-9);
+        self::assertEqualsWithDelta(100 - ceil($node->cost) - ceil($node->cost * $node->costGrowth), $island->get(Currencies::COIN)->toFloat(), 1e-9); // whole coins
         // one connection is enough: hard_pickaxe requires stone_growth OR coal_growth
         $island->setNodeLevel("stone_growth", 1);
         self::assertSame(NodeState::AVAILABLE, $tree->getState($island, $tree->getConfig()->nodes["hard_pickaxe"]));
@@ -223,7 +223,7 @@ final class NodeTreeTest extends TestCase{
         $before = $tree->getNextCost($island, $trade);
         self::assertSame(NodeBuyResult::BOUGHT, $tree->buy($island, "haggling"));
         self::assertTrue($island->get(Currencies::SEED)->isZero());
-        self::assertEqualsWithDelta($before->toFloat() * 0.95, $tree->getNextCost($island, $trade)->toFloat(), 1e-9);
+        self::assertEqualsWithDelta(ceil($before->toFloat() * 0.95), $tree->getNextCost($island, $trade)->toFloat(), 1e-9); // whole coins
 
         $island->setNodeLevel("trade", 3);
         $tree->reset($island);
