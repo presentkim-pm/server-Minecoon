@@ -73,6 +73,8 @@ final class MenuWindow implements Listener{
     public const string ACTOR_ID = "oremenu:window";
     /** Name of the menu entity, the title of its container: the pack draws the window of the containers named so */
     public const string MARKER = "§o§m§n§u";
+    /** Name of the menu entity whose buttons take a quick move to the inventory instead of a drop (config "press") */
+    public const string MARKER_QUICK_MOVE = "§o§m§n§q";
     /**
      * First stack id of the items this plugin sends to a window itself (draw). Far above the ids the server counts
      * from 1, so that the client never takes one item for another
@@ -95,7 +97,8 @@ final class MenuWindow implements Listener{
     public function __construct(
         private readonly Plugin $plugin,
         private readonly string $title,
-        private readonly Closure $tabs
+        private readonly Closure $tabs,
+        private readonly bool $quickMove = false
     ){
         $identifiers = StaticPacketCache::getInstance()->getAvailableActorIdentifiers()->identifiers->getRoot();
         if($identifiers instanceof CompoundTag){
@@ -163,7 +166,7 @@ final class MenuWindow implements Listener{
 
         $network = $player->getNetworkSession();
         $this->registerSession($network);
-        $network->sendDataPacket(self::addActor($inventory->actorId, $player));
+        $network->sendDataPacket($this->addActor($inventory->actorId, $player));
 
         // the window opens once the client has the entity: a latency packet sent after it comes back after it
         $timestamp = mt_rand(1, 0x7fffffff) * 1000;
@@ -229,12 +232,20 @@ final class MenuWindow implements Listener{
         }
     }
 
+    /**
+     * The name of the window for the player: quick moves need an empty slot in the inventory, so a full inventory
+     * gets the drop window
+     */
+    public function markerFor(Player $player) : string{
+        return $this->quickMove && $player->getInventory()->firstEmpty() !== -1 ? self::MARKER_QUICK_MOVE : self::MARKER;
+    }
+
     /** The invisible entity whose container is the window */
-    private static function addActor(int $actorId, Player $player) : AddActorPacket{
+    private function addActor(int $actorId, Player $player) : AddActorPacket{
         $metadata = new EntityMetadataCollection();
         $metadata->setGenericFlag(EntityMetadataFlags::INVISIBLE, true);
         $metadata->setGenericFlag(EntityMetadataFlags::IMMOBILE, true);
-        $metadata->setString(EntityMetadataProperties::NAMETAG, self::MARKER);
+        $metadata->setString(EntityMetadataProperties::NAMETAG, $this->markerFor($player));
         $metadata->setByte(EntityMetadataProperties::CONTAINER_TYPE, WindowTypes::INVENTORY);
         $metadata->setInt(EntityMetadataProperties::CONTAINER_BASE_SIZE, Layout::SIZE);
         return AddActorPacket::create(
