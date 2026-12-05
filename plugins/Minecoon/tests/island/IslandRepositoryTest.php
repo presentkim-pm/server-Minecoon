@@ -126,6 +126,15 @@ final class IslandRepositoryTest extends TestCase{
         self::assertSame(["player-2"], array_keys($again->getMembers()));
     }
 
+    public function testAmountsAreStoredWithoutFloatNoise() : void{
+        self::assertSame("0", IslandRepository::stored(BigNumber::zero()));
+        $noisy = BigNumber::of(0.1)->add(0.2)->multiply(1000);
+        self::assertSame("3e2", IslandRepository::stored($noisy));
+        self::assertSame("1.23e5", IslandRepository::stored(BigNumber::of(123000)));
+        self::assertSame("-4.5e-3", IslandRepository::stored(BigNumber::of(-0.0045)));
+        self::assertTrue(BigNumber::parse(IslandRepository::stored($noisy))->equals(BigNumber::of(300)));
+    }
+
     public function testUnknownOwnerHasNoIsland() : void{
         self::assertNull(self::await($this->repository->load("nobody")));
     }

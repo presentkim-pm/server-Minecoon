@@ -70,8 +70,6 @@ final class IslandCommand extends BaseCommand{
         );
         $this->addConstraint(new InGameConstraint());
 
-        // /island: go to your island
-        $this->addOverload((new Overload($this))->setHandler($this->executeGo(...)));
         // /island go
         $this->addOverload((new NamedOverload($this, "go"))->setHandler($this->executeGo(...)));
         // /island leave
@@ -103,6 +101,9 @@ final class IslandCommand extends BaseCommand{
         // /island ranking
         $this->addOverload((new NamedOverload($this, "ranking"))->setHandler($this->executeRanking(...)));
         $this->enableHelp();
+        // /island: go to your island. Registered last: the first overload that fits runs, and libcommand before 3.2.1
+        // let an overload without parameters take every "/island <subcommand>"
+        $this->addOverload((new Overload($this))->setHandler($this->executeGo(...)));
     }
 
     /** @param array<int|string, mixed> $args */
