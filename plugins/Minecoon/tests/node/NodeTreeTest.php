@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
 final class NodeTreeTest extends TestCase{
-    private const array FACILITIES = ["oak_lumber", "stone_mine", "coal_mine"];
+    private const array FACILITIES = ["oak_lumber", "stone_mine", "coal_mine", "birch_lumber", "copper_mine", "iron_mine"];
 
     private static function tree() : NodeTree{
         return new NodeTree(NodeConfig::load(ConfigReader::fromArray(NodeConfig::DEFAULTS), self::FACILITIES));

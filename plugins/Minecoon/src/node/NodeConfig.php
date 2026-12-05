@@ -24,54 +24,28 @@ final readonly class NodeConfig{
     /** The content of resources/nodes.yml, used when the file of the server has no nodes at all. */
     public const array DEFAULTS = [
         "nodes" => [
-            "clearing" => [
-                "ring" => 0, "type" => "unlock", "requires" => [], "max-level" => 1, "cost" => 0, "start" => true
-            ],
-            "oak_growth" => [
-                "ring" => 1, "type" => "additive", "requires" => ["clearing"], "targets" => ["oak_lumber"],
-                "value" => 0.1, "max-level" => 10, "cost" => 10, "cost-growth" => 1.35
-            ],
-            "trade" => [
-                "ring" => 1, "type" => "price", "requires" => ["clearing"],
-                "value" => 0.05, "max-level" => 10, "cost" => 50, "cost-growth" => 1.4
-            ],
-            "mining" => [
-                "ring" => 1, "type" => "unlock", "requires" => ["clearing"], "max-level" => 1, "cost" => 80
-            ],
-            "sharp_axe" => [
-                "ring" => 1, "type" => "multiplier", "requires" => ["oak_growth"], "targets" => ["oak_lumber"],
-                "value" => 2, "max-level" => 1, "cost" => 300
-            ],
-            "stone_growth" => [
-                "ring" => 1, "type" => "additive", "requires" => ["mining"], "targets" => ["stone_mine"],
-                "value" => 0.1, "max-level" => 10, "cost" => 60, "cost-growth" => 1.35
-            ],
-            "coal" => [
-                "ring" => 1, "type" => "unlock", "requires" => ["mining"], "max-level" => 1, "cost" => 600
-            ],
-            "coal_growth" => [
-                "ring" => 1, "type" => "additive", "requires" => ["coal"], "targets" => ["coal_mine"],
-                "value" => 0.1, "max-level" => 10, "cost" => 400, "cost-growth" => 1.35
-            ],
-            "hard_pickaxe" => [
-                "ring" => 1, "type" => "multiplier", "requires" => ["stone_growth", "coal_growth"],
-                "targets" => ["stone_mine", "coal_mine"], "value" => 2, "max-level" => 1, "cost" => 2000
-            ],
-            "synergy" => [
-                "ring" => 1, "type" => "synergy", "requires" => ["sharp_axe", "hard_pickaxe"], "targets" => ["*"],
-                "value" => 0.01, "max-level" => 1, "cost" => 5000
-            ],
-            "auto_sell" => [
-                "ring" => 2, "type" => "auto-sell", "requires" => ["trade"], "max-level" => 1, "cost" => 3000
-            ],
-            "long_shift" => [
-                "ring" => 2, "type" => "offline-hours", "requires" => ["trade"],
-                "value" => 2, "max-level" => 4, "cost" => 1500, "cost-growth" => 1.5
-            ],
-            "night_shift" => [
-                "ring" => 2, "type" => "offline-efficiency", "requires" => ["long_shift"],
-                "value" => 0.1, "max-level" => 5, "cost" => 2000, "cost-growth" => 1.5
-            ]
+            "clearing" => ["ring" => 0, "type" => "unlock", "requires" => [], "max-level" => 1, "cost" => 0, "start" => true],
+            "oak_growth" => ["ring" => 1, "type" => "additive", "requires" => ["clearing"], "targets" => ["oak_lumber"], "value" => 0.1, "max-level" => 10, "cost" => 10, "cost-growth" => 1.35],
+            "trade" => ["ring" => 1, "type" => "price", "requires" => ["clearing"], "value" => 0.05, "max-level" => 10, "cost" => 50, "cost-growth" => 1.4],
+            "mining" => ["ring" => 1, "type" => "unlock", "requires" => ["clearing"], "max-level" => 1, "cost" => 80],
+            "sharp_axe" => ["ring" => 1, "type" => "multiplier", "requires" => ["oak_growth"], "targets" => ["oak_lumber"], "value" => 2, "max-level" => 1, "cost" => 300],
+            "stone_growth" => ["ring" => 1, "type" => "additive", "requires" => ["mining"], "targets" => ["stone_mine"], "value" => 0.1, "max-level" => 10, "cost" => 60, "cost-growth" => 1.35],
+            "coal" => ["ring" => 1, "type" => "unlock", "requires" => ["mining"], "max-level" => 1, "cost" => 600],
+            "coal_growth" => ["ring" => 1, "type" => "additive", "requires" => ["coal"], "targets" => ["coal_mine"], "value" => 0.1, "max-level" => 10, "cost" => 400, "cost-growth" => 1.35],
+            "hard_pickaxe" => ["ring" => 1, "type" => "multiplier", "requires" => ["stone_growth", "coal_growth"], "targets" => ["stone_mine", "coal_mine"], "value" => 2, "max-level" => 1, "cost" => 2000],
+            "synergy" => ["ring" => 1, "type" => "synergy", "requires" => ["sharp_axe", "hard_pickaxe"], "targets" => ["*"], "value" => 0.01, "max-level" => 1, "cost" => 5000],
+            "auto_sell" => ["ring" => 2, "type" => "auto-sell", "requires" => ["trade"], "max-level" => 1, "cost" => 8000],
+            "long_shift" => ["ring" => 2, "type" => "offline-hours", "requires" => ["trade"], "value" => 2, "max-level" => 4, "cost" => 4000, "cost-growth" => 1.5],
+            "night_shift" => ["ring" => 2, "type" => "offline-efficiency", "requires" => ["long_shift"], "value" => 0.1, "max-level" => 5, "cost" => 6000, "cost-growth" => 1.5],
+            "bulk_trade" => ["ring" => 2, "type" => "price", "requires" => ["auto_sell"], "value" => 0.1, "max-level" => 5, "cost" => 15000, "cost-growth" => 1.5],
+            "birch" => ["ring" => 2, "type" => "unlock", "requires" => ["sharp_axe"], "max-level" => 1, "cost" => 6000],
+            "birch_growth" => ["ring" => 2, "type" => "additive", "requires" => ["birch"], "targets" => ["birch_lumber"], "value" => 0.1, "max-level" => 10, "cost" => 4000, "cost-growth" => 1.45],
+            "lumber_mastery" => ["ring" => 2, "type" => "multiplier", "requires" => ["birch_growth"], "targets" => ["oak_lumber", "birch_lumber"], "value" => 2, "max-level" => 1, "cost" => 60000],
+            "copper" => ["ring" => 2, "type" => "unlock", "requires" => ["hard_pickaxe"], "max-level" => 1, "cost" => 10000],
+            "copper_growth" => ["ring" => 2, "type" => "additive", "requires" => ["copper"], "targets" => ["copper_mine"], "value" => 0.1, "max-level" => 10, "cost" => 6000, "cost-growth" => 1.45],
+            "iron" => ["ring" => 2, "type" => "unlock", "requires" => ["copper"], "max-level" => 1, "cost" => 50000],
+            "iron_growth" => ["ring" => 2, "type" => "additive", "requires" => ["iron"], "targets" => ["iron_mine"], "value" => 0.1, "max-level" => 10, "cost" => 25000, "cost-growth" => 1.45],
+            "deep_mining" => ["ring" => 2, "type" => "multiplier", "requires" => ["iron_growth"], "targets" => ["stone_mine", "coal_mine", "copper_mine", "iron_mine"], "value" => 2, "max-level" => 1, "cost" => 200000]
         ]
     ];
 
