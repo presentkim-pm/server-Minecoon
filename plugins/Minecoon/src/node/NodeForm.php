@@ -128,7 +128,7 @@ final readonly class NodeForm{
     /** Format code of the status line of a node button */
     private static function color(NodeState $state) : string{
         return match($state){
-            NodeState::MAXED => TextFormat::DARK_GREEN,
+            NodeState::MAXED => TextFormat::DARK_PURPLE, // green is lost on the green hover of the button
             NodeState::AVAILABLE => TextFormat::DARK_BLUE,
             NodeState::GATED => TextFormat::GOLD,
             NodeState::LOCKED => TextFormat::DARK_GRAY

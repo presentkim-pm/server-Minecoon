@@ -21,6 +21,7 @@ use kim\present\minecoon\island\RankingKind;
 use kim\present\minecoon\Main as Minecoon;
 use kim\present\minecoon\world\IslandGenerator;
 use pocketmine\block\VanillaBlocks;
+use pocketmine\console\ConsoleCommandSender;
 use pocketmine\plugin\PluginBase;
 use pocketmine\scheduler\ClosureTask;
 use pocketmine\scheduler\TaskHandler;
@@ -61,6 +62,7 @@ final class Main extends PluginBase{
     }
 
     private function run(Minecoon $minecoon) : Generator{
+        $this->checkCommands();
         $islands = $minecoon->getIslands();
 
         $opened = yield from $islands->open(self::OWNER);
@@ -126,6 +128,34 @@ final class Main extends PluginBase{
 
         $top = yield from $minecoon->getIslandRepository()->top(RankingKind::PRESTIGE, 5);
         $this->checks["ranking: island listed"] = count($top) === 1 && $top[0]->owner === self::OWNER && $top[0]->prestige === 1;
+    }
+
+    /**
+     * The overload of /island that runs for some arguments: the first one that fits, like BaseCommand::execute(). The
+     * constraint of the command (players only) is not tested, so the console can check them. libcommand is shaded in
+     * Minecoon's phar, so its classes are not named here.
+     */
+    private function checkCommands() : void{
+        $server = $this->getServer();
+        $command = $server->getCommandMap()->getCommand("island");
+        if($command === null || !method_exists($command, "getOverloads")){
+            $this->checks["command: /island registered"] = false;
+            return;
+        }
+        $console = new ConsoleCommandSender($server, $server->getLanguage());
+        $matching = static function(array $args) use ($command, $console) : ?string{
+            foreach($command->getOverloads() as $overload){
+                if(is_array($overload->parse($console, $args, true))){
+                    return method_exists($overload, "testName") ? $overload->getName() : "";
+                }
+            }
+            return null;
+        };
+        $this->checks["command: /island goes to the island"] = $matching([]) === "";
+        foreach([["nodes"], ["sell"], ["go"], ["help"], ["노드"], ["invite", "Steve"]] as $args){
+            $expected = $args[0] === "노드" ? "nodes" : $args[0];
+            $this->checks["command: /island " . implode(" ", $args)] = $matching($args) === $expected;
+        }
     }
 
     /** @return Generator<mixed, mixed, mixed, void> */

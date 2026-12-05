@@ -20,7 +20,7 @@
     ]
   },
 
-  "long_form_panel": {
+  "long_form_scrolling_content": {
     "modifications": [
       {
         "array_name": "controls",

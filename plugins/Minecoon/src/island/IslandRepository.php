@@ -19,6 +19,8 @@ use kim\present\libdb\Transaction;
 use kim\present\minecoon\database\Tables;
 
 use function array_values;
+use function round;
+use function sprintf;
 use function time;
 
 /** Reads and writes islands. Every method is an await-generator generator. */
@@ -137,7 +139,7 @@ final readonly class IslandRepository{
         yield from $tx->delete($t->wallets)->where($t->wallets->islandId->eq($id))->execute();
         yield from $tx->batchInsert($t->wallets, self::pairs($island->getWallet()), /** @param array{string, BigNumber} $pair */ static function(InsertRow $row, array $pair) use ($t, $id) : void{
             [$currency, $value] = $pair;
-            $row->set($t->wallets->islandId, $id)->set($t->wallets->currency, $currency)->set($t->wallets->value, (string) $value);
+            $row->set($t->wallets->islandId, $id)->set($t->wallets->currency, $currency)->set($t->wallets->value, self::stored($value));
         })->execute();
 
         yield from $tx->delete($t->nodes)->where($t->nodes->islandId->eq($id))->execute();
@@ -193,7 +195,18 @@ final readonly class IslandRepository{
 
     /** log10(1 + coins earned in every run), which keeps the order of the amounts in a plain number column */
     public static function score(Island $island) : float{
-        return $island->get(Currencies::EARNED_TOTAL)->add(1)->log10();
+        return round($island->get(Currencies::EARNED_TOTAL)->add(1)->log10(), 12);
+    }
+
+    /**
+     * The text of an amount in the database: 15 significant digits, so that the rounding errors of the float mantissa
+     * (1.2300000000000002e5) are not written. {@link BigNumber::parse()} reads it.
+     */
+    public static function stored(BigNumber $value) : string{
+        if($value->isZero()){
+            return "0";
+        }
+        return sprintf("%.15G", $value->getMantissa()) . "e" . $value->getExponent();
     }
 
     /**
