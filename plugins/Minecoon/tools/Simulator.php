@@ -25,6 +25,7 @@ use function implode;
 use function max;
 
 use const INF;
+use const PHP_INT_MAX;
 
 /**
  * Plays an island with the balance of facilities.yml and nodes.yml, out of the game, to see how fast coins and nodes
@@ -32,6 +33,9 @@ use const INF;
  * the fastest: a facility, a node, or an unlock node together with the first facility it opens.
  */
 final class Simulator{
+    /** Share of the income a node that adds none is treated as adding */
+    private const float NO_INCOME_WORTH = 0.02;
+
     /** @var list<array{int, string, string, string}> second, kind ("facility" | "node"), id, income after it */
     private array $events = [];
     /** @var array<int, string> second => income, sampled every minute */
@@ -48,11 +52,11 @@ final class Simulator{
     ){}
 
     /**
-     * Runs until every node is at its max level or the time is up.
+     * Runs until every node of the ring and the inner rings is at its max level, or the time is up.
      *
-     * @return int|null the second every node was maxed, null if not in time
+     * @return int|null the second those nodes were maxed, null if not in time
      */
-    public function run(Island $island, int $seconds) : ?int{
+    public function run(Island $island, int $seconds, int $ring = PHP_INT_MAX) : ?int{
         $this->tree->initialize($island);
         $this->production->initialize($island);
         $harvested = $this->firstResource();
@@ -76,7 +80,7 @@ final class Simulator{
             while($this->buyBest($island)){
                 // keep buying while the best choice is affordable
             }
-            if($this->allMaxed($island)){
+            if($this->allMaxed($island, $ring)){
                 return $this->second;
             }
         }
@@ -118,9 +122,9 @@ final class Simulator{
         return null;
     }
 
-    private function allMaxed(Island $island) : bool{
+    private function allMaxed(Island $island, int $ring) : bool{
         foreach($this->tree->getConfig()->nodes as $node){
-            if($this->tree->getState($island, $node) !== NodeState::MAXED){
+            if($node->ring <= $ring && $this->tree->getState($island, $node) !== NodeState::MAXED){
                 return false;
             }
         }
@@ -196,6 +200,7 @@ final class Simulator{
             }
         }
         $island->setNodeLevel($node->id, $level);
-        return $gain;
+        // a node that adds no income (offline, auto-sell) is worth a little: it is bought once it is cheap enough
+        return $gain > 0 ? $gain : $income * self::NO_INCOME_WORTH;
     }
 }

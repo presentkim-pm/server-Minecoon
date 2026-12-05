@@ -32,6 +32,8 @@ use kim\present\minecoon\node\NodeConfig;
 use kim\present\minecoon\node\NodeForm;
 use kim\present\minecoon\node\NodeTree;
 use kim\present\minecoon\production\HarvestListener;
+use kim\present\minecoon\production\OfflineProgress;
+use kim\present\minecoon\production\OfflineReport;
 use kim\present\minecoon\production\Production;
 use kim\present\minecoon\production\ProductionConfig;
 use kim\present\minecoon\production\ProductionTicker;
@@ -47,6 +49,7 @@ use SOFe\AwaitGenerator\Await;
 use Throwable;
 
 use function array_keys;
+use function time;
 
 final class Main extends PluginBase implements TranslatorHolder{
     use MultilingualPluginTrait;
@@ -60,6 +63,9 @@ final class Main extends PluginBase implements TranslatorHolder{
     private Production $production;
     private NodeTree $nodeTree;
     private NodeForm $nodeForm;
+    private OfflineProgress $offline;
+    /** @var array<string, OfflineReport> owner uuid => what the island made while closed, until shown */
+    private array $offlineReports = [];
     private bool $ready = false;
 
     protected function onLoad() : void{
@@ -79,6 +85,7 @@ final class Main extends PluginBase implements TranslatorHolder{
         $this->nodeTree = new NodeTree(NodeConfig::load($nodeReader, array_keys($productionConfig->facilities)));
         $this->nodeForm = new NodeForm($this, $this->nodeTree);
         $this->production = new Production($productionConfig, $this->nodeTree);
+        $this->offline = new OfflineProgress($this->production, $this->nodeTree);
         // before Database::create(), so the warnings are logged even if it throws
         $reader->logWarnings($this->getLogger());
         $productionReader->logWarnings($this->getLogger());
@@ -125,9 +132,16 @@ final class Main extends PluginBase implements TranslatorHolder{
             $this->getServer(),
             new IslandRepository($this->database, $tables),
             $worlds,
-            function(Island $island) : void{
-                $this->nodeTree->initialize($island);
-                $this->production->initialize($island);
+            function(Island $island, bool $created) : void{
+                if($created){
+                    $this->nodeTree->initialize($island);
+                    $this->production->initialize($island);
+                    return;
+                }
+                $report = $this->offline->settle($island, time());
+                if($report !== null){
+                    $this->offlineReports[$island->getOwner()] = $report;
+                }
             }
         );
 
@@ -222,6 +236,13 @@ final class Main extends PluginBase implements TranslatorHolder{
 
     public function getProduction() : Production{
         return $this->production;
+    }
+
+    /** The offline report of the island of the owner, once: it is forgotten after this. */
+    public function takeOfflineReport(string $owner) : ?OfflineReport{
+        $report = $this->offlineReports[$owner] ?? null;
+        unset($this->offlineReports[$owner]);
+        return $report;
     }
 
     public function getNodeTree() : NodeTree{

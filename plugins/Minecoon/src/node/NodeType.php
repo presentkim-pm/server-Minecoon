@@ -22,4 +22,10 @@ enum NodeType : string{
     case SYNERGY = "synergy";
     /** Sell price of every resource +value */
     case PRICE = "price";
+    /** Hours of offline production kept +value */
+    case OFFLINE_HOURS = "offline-hours";
+    /** Share of the production made offline +value (0.1 is +10 percentage points) */
+    case OFFLINE_EFFICIENCY = "offline-efficiency";
+    /** The storage is sold by itself, every few seconds and when the island opens. No value. */
+    case AUTO_SELL = "auto-sell";
 }

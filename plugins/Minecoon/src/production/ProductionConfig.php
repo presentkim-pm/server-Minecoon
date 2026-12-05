@@ -21,6 +21,8 @@ final readonly class ProductionConfig{
     /** The content of resources/facilities.yml, used when the file of the server has no resources at all. */
     public const array DEFAULTS = [
         "manual-harvest" => ["amount" => 1, "regrow" => 5],
+        "offline" => ["max-hours" => 8, "efficiency" => 0.5],
+        "auto-sell" => ["interval" => 10],
         "resources" => [
             "oak_log" => ["price" => 1, "blocks" => ["oak_log"]],
             "stone" => ["price" => 0.5, "blocks" => ["stone", "cobblestone"]],
@@ -47,12 +49,18 @@ final readonly class ProductionConfig{
      * @param array<string, FacilityDefinition> $facilities
      * @param int                               $harvestAmount resources a player gets for breaking a block
      * @param int                               $regrowTicks   ticks before a harvested block comes back
+     * @param float                             $offlineHours  hours of production kept while the island is closed
+     * @param float                             $offlineEfficiency share of the production made while it is closed
+     * @param int                               $autoSellSeconds seconds between two sales of the auto-sell node
      */
     public function __construct(
         public array $resources,
         public array $facilities,
         public int $harvestAmount,
-        public int $regrowTicks
+        public int $regrowTicks,
+        public float $offlineHours = 8.0,
+        public float $offlineEfficiency = 0.5,
+        public int $autoSellSeconds = 10
     ){}
 
     public static function load(ConfigReader $reader) : self{
@@ -60,6 +68,7 @@ final readonly class ProductionConfig{
             $reader = ConfigReader::fromArray(self::DEFAULTS, $reader->getPath());
         }
         $harvest = $reader->section("manual-harvest");
+        $offline = $reader->section("offline");
 
         $resources = [];
         $section = $reader->section("resources");
@@ -97,7 +106,10 @@ final readonly class ProductionConfig{
             $resources,
             $facilities,
             $harvest->int("amount", 1, min: 0),
-            $harvest->ticks("regrow", 5.0, min: 1)
+            $harvest->ticks("regrow", 5.0, min: 1),
+            $offline->float("max-hours", 8.0, min: 0.0),
+            $offline->float("efficiency", 0.5, min: 0.0, max: 1.0),
+            $reader->section("auto-sell")->int("interval", 10, min: 1)
         );
     }
 }

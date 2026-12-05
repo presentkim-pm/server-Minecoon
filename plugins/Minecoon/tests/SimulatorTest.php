@@ -24,7 +24,7 @@ final class SimulatorTest extends TestCase{
         $tree = new NodeTree(NodeConfig::load(ConfigReader::fromArray(NodeConfig::DEFAULTS), array_keys($production->facilities)));
         $simulator = new Simulator(new Production($production, $tree), $tree);
 
-        $done = $simulator->run(new Island(0, "simulator", 0, 0), 2 * 60 * 60);
+        $done = $simulator->run(new Island(0, "simulator", 0, 0), 2 * 60 * 60, 1);
         self::assertNotNull($done, "the first ring is not done in two hours");
         self::assertGreaterThanOrEqual(20 * 60, $done, "the first ring is done too fast");
         self::assertLessThanOrEqual(45 * 60, $done, "the first ring takes too long");

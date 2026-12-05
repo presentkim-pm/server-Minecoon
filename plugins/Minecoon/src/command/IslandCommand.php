@@ -28,7 +28,10 @@ use pocketmine\world\Position;
 use SOFe\AwaitGenerator\Await;
 use Throwable;
 
+use function implode;
+use function intdiv;
 use function is_string;
+use function round;
 
 /**
  * `/island` (name and aliases come from config.yml): go to your island, leave it, show its state.
@@ -100,6 +103,22 @@ final class IslandCommand extends BaseCommand{
             }
             $sender->teleport(Position::fromObject(IslandWorlds::getSpawn(), $opened->world));
             $sender->sendMessage($this->plugin->translate("island.welcome", [], $sender));
+            $report = $this->plugin->takeOfflineReport($owner);
+            if($report !== null){
+                $produced = [];
+                foreach($report->produced as $resource => $amount){
+                    $produced[] = $this->plugin->resourceName($resource, $sender) . " " . $amount->floor()->format();
+                }
+                $sender->sendMessage($this->plugin->translate("island.offline", [
+                    (string) intdiv($report->seconds, 3600),
+                    (string) intdiv($report->seconds % 3600, 60),
+                    implode(", ", $produced),
+                    (string) (int) round($report->efficiency * 100)
+                ], $sender));
+                if(!$report->sold->isZero()){
+                    $sender->sendMessage($this->plugin->translate("island.offline.sold", [$report->sold->format()], $sender));
+                }
+            }
         });
         return true;
     }

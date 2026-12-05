@@ -3,12 +3,13 @@
 /**
  * Balance simulator: plays an island with facilities.yml and nodes.yml and prints when each purchase happens.
  *
- *   composer simulate -- [--minutes=120] [--sell=30] [--harvest=0] [--config=resources]
+ *   composer simulate -- [--minutes=120] [--sell=30] [--harvest=0] [--config=resources] [--ring=1]
  *
  * --minutes  how long to play at most
  * --sell     seconds between two sells (and the purchases after them)
  * --harvest  resources a second harvested by hand, of the resource of the first facility
  * --config   folder with facilities.yml and nodes.yml, e.g. the plugin data folder of a server
+ * --ring     stop once every node up to this ring is maxed (default: all)
  *
  * @author  PresentKim (debe3721@gmail.com)
  * @link    https://github.com/presentkim-pm/server-Minecoon
@@ -28,7 +29,7 @@ use Symfony\Component\Yaml\Yaml;
 
 require dirname(__DIR__) . "/vendor/autoload.php";
 
-$options = getopt("", ["minutes:", "sell:", "harvest:", "config:"]);
+$options = getopt("", ["minutes:", "sell:", "harvest:", "config:", "ring:"]);
 $option = static function(string $key, string $default) use ($options) : string{
     $value = is_array($options) ? ($options[$key] ?? null) : null;
     return is_string($value) ? $value : $default;
@@ -36,6 +37,7 @@ $option = static function(string $key, string $default) use ($options) : string{
 $minutes = (int) $option("minutes", "120");
 $sell = max(1, (int) $option("sell", "30"));
 $harvest = (float) $option("harvest", "0");
+$ring = (int) $option("ring", (string) PHP_INT_MAX);
 $folder = rtrim($option("config", dirname(__DIR__) . "/resources"), "/");
 
 $read = static function(string $file) use ($folder) : ConfigReader{
@@ -52,7 +54,7 @@ foreach([...$productionReader->getWarnings(), ...$nodeReader->getWarnings()] as 
 
 $simulator = new Simulator(new Production($productionConfig, $tree), $tree, $sell, $harvest);
 $island = new Island(0, "simulator", 0, 0);
-$done = $simulator->run($island, $minutes * 60);
+$done = $simulator->run($island, $minutes * 60, $ring);
 
 $time = static fn(int $second) : string => sprintf("%3d:%02d", intdiv($second, 60), $second % 60);
 echo "Nodes (sell every {$sell}s, harvest {$harvest}/s)\n";
