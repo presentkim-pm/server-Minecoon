@@ -10,7 +10,6 @@ declare(strict_types=1);
 
 namespace kim\present\lobby\world;
 
-use pocketmine\block\Block;
 use pocketmine\block\VanillaBlocks;
 use pocketmine\math\Vector3;
 use pocketmine\world\ChunkManager;
@@ -49,9 +48,9 @@ final class LobbyGenerator extends Generator{
         $toZ = min($minZ + Chunk::EDGE_LENGTH - 1, self::RADIUS);
         for($x = $fromX; $x <= $toX; ++$x){
             for($z = $fromZ; $z <= $toZ; ++$z){
-                $block = self::floorBlock($x, $z);
-                if($block !== null){
-                    $world->setBlockAt($x, self::FLOOR_Y, $z, $block);
+                $tile = self::floor($x, $z);
+                if($tile !== null){
+                    $world->setBlockAt($x, self::FLOOR_Y, $z, $tile->block());
                     $world->setBlockAt($x, self::FLOOR_Y - 1, $z, VanillaBlocks::STONE_BRICKS());
                 }
             }
@@ -61,18 +60,18 @@ final class LobbyGenerator extends Generator{
     public function populateChunk(ChunkManager $world, int $chunkX, int $chunkZ) : void{
     }
 
-    /** The block of the floor at x, z, null outside the platform */
-    public static function floorBlock(int $x, int $z) : ?Block{
+    /** The tile of the floor at x, z, null outside the platform */
+    public static function floor(int $x, int $z) : ?FloorTile{
         $distance = $x * $x + $z * $z;
         if($distance > self::RADIUS * self::RADIUS){
             return null;
         }
         if($x === 0 && $z === 0){
-            return VanillaBlocks::GOLD();
+            return FloorTile::CENTER;
         }
         if($distance > (self::RADIUS - 1) * (self::RADIUS - 1)){
-            return VanillaBlocks::STONE_BRICKS();
+            return FloorTile::RING;
         }
-        return VanillaBlocks::QUARTZ();
+        return FloorTile::FLOOR;
     }
 }
