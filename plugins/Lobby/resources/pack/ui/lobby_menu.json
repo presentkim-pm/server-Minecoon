@@ -104,7 +104,7 @@
           "bindings": [ { "binding_type": "collection", "binding_collection_name": "container_items", "binding_name": "#item_id_aux", "binding_condition": "always" } ]
         }
       },
-      { "text@lobby_menu.slot_label": { "offset": [ 28, 0 ], "color": [ 1, 1, 1 ] } }
+      { "text@lobby_menu.slot_label": { "offset": [ 28, 0 ], "color": [ 1, 1, 1 ], "$source": "(#hover_text - '§o' - '§f' - '§r' - '§e' - '§b' - '§d')" } }
     ]
   },
 
@@ -176,14 +176,21 @@
     ]
   },
 
-  "body@lobby_menu.slot_label": {
-    "size": [ 237, "default" ],
-    "anchor_from": "top_left",
-    "anchor_to": "top_left",
-    "offset": [ 12, 4 ],
-    "color": [ 0.694, 0.698, 0.710 ],
-    "font_scale_factor": 0.8,
-    "$source": "(#hover_text - '§o')"
+  "body@lobby_menu.filled_slot": {
+    "size": [ 261, "100%c + 8px" ],
+    "controls": [
+      {
+        "text@lobby_menu.slot_label": {
+          "size": [ 237, "default" ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [ 12, 4 ],
+          "color": [ 0.694, 0.698, 0.710 ],
+          "font_scale_factor": 0.8,
+          "$source": "(#hover_text - '§o')"
+        }
+      }
+    ]
   },
 
   "content": {
