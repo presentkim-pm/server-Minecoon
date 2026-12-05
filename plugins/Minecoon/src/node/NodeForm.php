@@ -57,7 +57,7 @@ final readonly class NodeForm{
                 $list = SimpleForm::create(
                     self::TREE_MARKER . $this->plugin->translate("$form.title", [], $player),
                     $this->plugin->translate("$form.content", [
-                        $island->get($permanent ? Currencies::SEED : Currencies::COIN)->format()
+                        $island->get($permanent ? Currencies::SEED : Currencies::COIN)->floor()->format()
                     ], $player)
                 );
                 foreach($nodes as $node){

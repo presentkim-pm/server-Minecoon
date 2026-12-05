@@ -27,6 +27,9 @@ final class Sidebar{
     private const string OBJECTIVE = "minecoon_hud";
 
     private string $title = "";
+    /** A line that starts with this is a chip at the top of the screen, not a line of the goal box (scoreboards.json) */
+    public const string CHIP = "§d§1";
+
     /** @var list<string> lines as the client has them */
     private array $lines = [];
     private bool $shown = false;

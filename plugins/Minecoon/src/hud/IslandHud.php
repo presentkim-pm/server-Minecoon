@@ -18,8 +18,9 @@ use pocketmine\event\player\PlayerQuitEvent;
 use pocketmine\player\Player;
 
 /**
- * The sidebar of the players on an island: what to do next (Goal), the coins, and each resource with what the
- * facilities make of it per second. Hidden when the player leaves the island.
+ * The sidebar of the players on an island: what to do next (Goal) in a box at the right, and the coins and each
+ * resource with what the facilities make of it per second as small chips at the top (the pack draws the two parts,
+ * resources/pack/ui/scoreboards.json). Hidden when the player leaves the island.
  */
 final class IslandHud implements Listener{
     /** @var array<int, Sidebar> player id => sidebar shown */
@@ -47,18 +48,21 @@ final class IslandHud implements Listener{
         }
     }
 
-    /** @return list<string> */
+    /**
+     * The goal lines (the box at the right), then one chip per value (the row at the top, Sidebar::CHIP)
+     *
+     * @return list<string>
+     */
     public function lines(Island $island, Player $player) : array{
         $plugin = $this->plugin;
         $goal = $plugin->getGoal($island);
-        $lines = [$plugin->translate("hud.goal", [], $player), $plugin->goalText($goal, $player)];
+        $lines = [$plugin->goalText($goal, $player)];
         $progress = $plugin->goalProgress($goal, $player);
         if($progress !== ""){
             $lines[] = $progress;
         }
         $lines[] = $plugin->translate("hud.goal.hint." . $goal->kind, [], $player);
-        $lines[] = "";
-        $lines[] = $plugin->translate("hud.coin", [$island->get(Currencies::COIN)->floor()->format()], $player);
+        $lines[] = Sidebar::CHIP . $plugin->translate("hud.coin", [$island->get(Currencies::COIN)->floor()->format()], $player);
         $rates = $plugin->getProduction()->getRates($island);
         foreach($plugin->getProduction()->getConfig()->resources as $resource){
             $amount = $island->get(Currencies::resource($resource->id));
@@ -67,16 +71,14 @@ final class IslandHud implements Listener{
                 continue;
             }
             $name = $plugin->resourceName($resource->id, $player);
-            $lines[] = $rate === null
+            $lines[] = Sidebar::CHIP . ($rate === null
                 ? $plugin->translate("hud.resource", [$name, $amount->floor()->format()], $player)
-                : $plugin->translate("hud.resource.producing", [$name, $amount->floor()->format(), $rate->format()], $player);
+                : $plugin->translate("hud.resource.producing", [$name, $amount->floor()->format(), $rate->format()], $player));
         }
         $seeds = $island->get(Currencies::SEED);
         if(!$seeds->isZero()){
-            $lines[] = $plugin->translate("hud.seed", [$seeds->format()], $player);
+            $lines[] = Sidebar::CHIP . $plugin->translate("hud.seed", [$seeds->format()], $player);
         }
-        $lines[] = "";
-        $lines[] = $plugin->translate("hud.menu", [], $player);
         return $lines;
     }
 
