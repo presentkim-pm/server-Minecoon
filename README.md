@@ -18,7 +18,7 @@ libs/<library>/     Composer 라이브러리. 플러그인이 path 저장소로 
 
 | 프로젝트 | 설명 |
 |---|---|
-| [`plugins/Minecoon`](plugins/Minecoon) | 코어 플러그인: 섬(세이브)·DB(libdb)·다국어(libmultilingual)·`/섬` 명령(libcommand). [PhaseWorld](https://github.com/presentkim-pm/PhaseWorld) 필요 |
+| [`plugins/Minecoon`](plugins/Minecoon) | 코어 플러그인: 섬(세이브)·시설 생산과 판매(`facilities.yml`)·DB(libdb)·다국어(libmultilingual)·`/섬` 명령(libcommand). [PhaseWorld](https://github.com/presentkim-pm/PhaseWorld) 필요 |
 | [`libs/big-number`](libs/big-number) | 가수·지수로 저장하는 큰 수(BigNumber). 생산량·재화 계산과 `1.23K` 표기 |
 
 ### 개발 방식

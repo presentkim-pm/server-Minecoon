@@ -27,11 +27,17 @@ use kim\present\minecoon\database\Tables;
 use kim\present\minecoon\island\IslandListener;
 use kim\present\minecoon\island\IslandManager;
 use kim\present\minecoon\island\IslandRepository;
+use kim\present\minecoon\production\HarvestListener;
+use kim\present\minecoon\production\Production;
+use kim\present\minecoon\production\ProductionConfig;
+use kim\present\minecoon\production\ProductionTicker;
 use kim\present\minecoon\world\IslandWorlds;
 use kim\present\phaseworld\instance\InstanceCloseReason;
 use kim\present\phaseworld\PhaseWorld;
+use pocketmine\command\CommandSender;
 use pocketmine\plugin\PluginBase;
 use pocketmine\scheduler\ClosureTask;
+use pocketmine\utils\Config;
 use pocketmine\world\World;
 use SOFe\AwaitGenerator\Await;
 use Throwable;
@@ -45,6 +51,7 @@ final class Main extends PluginBase implements TranslatorHolder{
     private Settings $settings;
     private Database $database;
     private IslandManager $islands;
+    private Production $production;
     private bool $ready = false;
 
     protected function onLoad() : void{
@@ -56,8 +63,12 @@ final class Main extends PluginBase implements TranslatorHolder{
         $this->saveDefaultConfig();
         $reader = ConfigReader::fromPlugin($this);
         $this->settings = Settings::load($reader);
+        $this->saveResource(ProductionConfig::FILE);
+        $productionReader = ConfigReader::fromConfig(new Config($this->getDataFolder() . ProductionConfig::FILE, Config::YAML));
+        $this->production = new Production(ProductionConfig::load($productionReader));
         // before Database::create(), so the warnings are logged even if it throws
         $reader->logWarnings($this->getLogger());
+        $productionReader->logWarnings($this->getLogger());
 
         $phaseWorld = $this->getServer()->getPluginManager()->getPlugin(self::PHASE_WORLD);
         if(!$phaseWorld instanceof PhaseWorld){
@@ -96,7 +107,12 @@ final class Main extends PluginBase implements TranslatorHolder{
             return;
         }
         $tables = new Tables();
-        $this->islands = new IslandManager($this->getServer(), new IslandRepository($this->database, $tables), $worlds);
+        $this->islands = new IslandManager(
+            $this->getServer(),
+            new IslandRepository($this->database, $tables),
+            $worlds,
+            $this->production->initialize(...)
+        );
 
         Await::f2c(function() use ($tables, $phaseWorld, $command) : Generator{
             try{
@@ -116,6 +132,8 @@ final class Main extends PluginBase implements TranslatorHolder{
     /** Runs once the database is ready: islands can be opened from now on. */
     private function start(PhaseWorld $phaseWorld, CommandConfigData $command) : void{
         $this->getServer()->getPluginManager()->registerEvents(new IslandListener($this), $this);
+        $this->getServer()->getPluginManager()->registerEvents(new HarvestListener($this, $this->islands, $this->production), $this);
+        $this->getScheduler()->scheduleRepeatingTask(new ProductionTicker($this, $this->production), ProductionTicker::PERIOD);
 
         CompletionRegistry::getInstance()->activate($this);
         $this->getServer()->getCommandMap()->register($this->getName(), new IslandCommand($this, $command));
@@ -183,5 +201,21 @@ final class Main extends PluginBase implements TranslatorHolder{
 
     public function getIslands() : IslandManager{
         return $this->islands;
+    }
+
+    public function getProduction() : Production{
+        return $this->production;
+    }
+
+    /** The name of a resource in the language of the sender: `resource.<id>` of the locale files, or the id itself. */
+    public function resourceName(string $resource, ?CommandSender $sender = null) : string{
+        $name = $this->translate("resource.$resource", [], $sender);
+        return $name === "resource.$resource" ? $resource : $name;
+    }
+
+    /** The name of a facility in the language of the sender: `facility.<id>` of the locale files, or the id itself. */
+    public function facilityName(string $facility, ?CommandSender $sender = null) : string{
+        $name = $this->translate("facility.$facility", [], $sender);
+        return $name === "facility.$facility" ? $facility : $name;
     }
 }
