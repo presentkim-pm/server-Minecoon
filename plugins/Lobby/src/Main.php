@@ -14,6 +14,7 @@ use kim\present\lobby\world\LobbyGenerator;
 use pocketmine\event\block\BlockBreakEvent;
 use pocketmine\event\block\BlockPlaceEvent;
 use pocketmine\event\entity\EntityDamageEvent;
+use pocketmine\event\entity\EntityTeleportEvent;
 use pocketmine\event\Listener;
 use pocketmine\event\player\PlayerExhaustEvent;
 use pocketmine\event\player\PlayerJoinEvent;
@@ -21,19 +22,35 @@ use pocketmine\event\player\PlayerMoveEvent;
 use pocketmine\event\world\WorldLoadEvent;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
+use pocketmine\scheduler\ClosureTask;
 use pocketmine\world\generator\GeneratorManager;
 use pocketmine\world\generator\InvalidGeneratorOptionsException;
+use pocketmine\world\particle\FloatingTextParticle;
 use pocketmine\world\World;
 
+use function array_map;
+use function array_values;
+use function implode;
+use function is_array;
+use function is_scalar;
 use function is_string;
 
 final class Main extends PluginBase implements Listener{
     /** Below this height a player in the lobby is brought back to the spawn */
     private const int VOID_Y = 0;
+    /** Ticks between two action bar messages: a message stays about 3 seconds */
+    private const int ACTION_BAR_PERIOD = 40;
+    /** Ticks after the join before the floating text: the client is still loading the world at the join */
+    private const int JOIN_DELAY = 60;
+    /** Blocks between the spawn and the floating text, towards south (where new players look) */
+    private const int FLOATING_TEXT_DISTANCE = 4;
 
     private string $worldName = "";
     private bool $spawnOnJoin = true;
     private bool $protect = true;
+    private string $actionBar = "";
+    /** @var list<string> */
+    private array $floatingText = [];
 
     protected function onLoad() : void{
         GeneratorManager::getInstance()->addGenerator(
@@ -51,6 +68,20 @@ final class Main extends PluginBase implements Listener{
         $this->worldName = is_string($world) ? $world : "";
         $this->spawnOnJoin = $config->get("spawn-on-join", true) !== false;
         $this->protect = $config->get("protect", true) !== false;
+        $actionBar = $config->get("action-bar", "");
+        $this->actionBar = is_string($actionBar) ? $actionBar : "";
+        $lines = $config->get("floating-text", []);
+        $this->floatingText = is_array($lines)
+            ? array_values(array_map(static fn(mixed $line) : string => is_scalar($line) ? (string) $line : "", $lines))
+            : [];
+        if($this->actionBar !== ""){
+            $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
+                $lobby = $this->getLobby();
+                foreach($lobby?->getPlayers() ?? [] as $player){
+                    $player->sendActionBarMessage($this->actionBar);
+                }
+            }), self::ACTION_BAR_PERIOD);
+        }
         $this->getServer()->getPluginManager()->registerEvents($this, $this);
     }
 
@@ -88,9 +119,42 @@ final class Main extends PluginBase implements Listener{
 
     /** @priority LOW */
     public function onJoin(PlayerJoinEvent $event) : void{
+        $player = $event->getPlayer();
         if($this->spawnOnJoin){
-            $this->sendToLobby($event->getPlayer());
+            $this->sendToLobby($player);
         }
+        $this->showFloatingText($player, self::JOIN_DELAY);
+    }
+
+    /** A player who comes back to the lobby from another world gets the floating text again */
+    public function onTeleport(EntityTeleportEvent $event) : void{
+        $entity = $event->getEntity();
+        $to = $event->getTo()->getWorld();
+        if($entity instanceof Player && $event->getFrom()->getWorld() !== $to && $this->isLobby($to)){
+            $this->showFloatingText($entity, 5);
+        }
+    }
+
+    /**
+     * Sends the floating text to the player once they are in the lobby. The client drops it when it leaves the world,
+     * so it is sent again on every arrival.
+     */
+    private function showFloatingText(Player $player, int $delay) : void{
+        if($this->floatingText === []){
+            return;
+        }
+        $this->getScheduler()->scheduleDelayedTask(new ClosureTask(function() use ($player) : void{
+            $lobby = $this->getLobby();
+            if($lobby === null || !$player->isConnected() || $player->getWorld() !== $lobby){
+                return;
+            }
+            $spawn = $lobby->getSpawnLocation();
+            $lobby->addParticle(
+                $spawn->add(0, 1.8, self::FLOATING_TEXT_DISTANCE),
+                new FloatingTextParticle(implode("\n", $this->floatingText)),
+                [$player]
+            );
+        }), $delay);
     }
 
     /** @priority LOW */

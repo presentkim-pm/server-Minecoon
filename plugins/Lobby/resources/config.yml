@@ -11,3 +11,15 @@ spawn-on-join: true
 # Protect the lobby: no breaking or placing (except with lobby.build), no damage, no hunger, and a fall into the void
 # brings the player back to the spawn
 protect: true
+
+# 로비에 있는 동안 액션바에 계속 띄우는 안내. 비우면 끔
+# Shown on the action bar while a player is in the lobby. Empty: off
+action-bar: "§e/섬 §f을 입력하면 내 섬으로 갑니다"
+
+# 스폰 앞에 떠 있는 글씨(줄마다). 비우면 끔 / Floating text in front of the spawn, one entry per line. Empty: off
+floating-text:
+  - "§6§lMinecoon"
+  - "§f내 섬에서 벌목장과 광산을 키우는 타이쿤"
+  - ""
+  - "§e/섬 §f내 섬으로 이동"
+  - "§e/섬 도움말 §f모든 명령 보기"
