@@ -1,0 +1,17 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Lobby",
+    "description": "The lobby menu window",
+    "uuid": "e7e5bca0-fcde-44c5-9da4-1a75a112f734",
+    "version": [0, 1, 1],
+    "min_engine_version": [1, 21, 0]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "084a8da1-f487-4cf7-9a49-ff4f9608f6f8",
+      "version": [0, 1, 1]
+    }
+  ]
+}

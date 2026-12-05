@@ -10,11 +10,14 @@ declare(strict_types=1);
 
 namespace kim\present\lobby;
 
+use InvalidArgumentException;
 use kim\present\lobby\menu\ChestMenu;
 use kim\present\lobby\menu\FormMenu;
 use kim\present\lobby\menu\MenuEntry;
 use kim\present\lobby\menu\MenuItem;
+use kim\present\lobby\menu\MenuPage;
 use kim\present\lobby\world\LobbyGenerator;
+use kim\present\register\resourcepack\ResourcePackRegister;
 use pocketmine\event\block\BlockBreakEvent;
 use pocketmine\event\block\BlockPlaceEvent;
 use pocketmine\event\entity\EntityDamageEvent;
@@ -26,6 +29,7 @@ use pocketmine\event\player\PlayerMoveEvent;
 use pocketmine\event\world\WorldLoadEvent;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
+use pocketmine\resourcepacks\ResourcePackException;
 use pocketmine\scheduler\ClosureTask;
 use pocketmine\world\generator\GeneratorManager;
 use pocketmine\world\generator\InvalidGeneratorOptionsException;
@@ -106,19 +110,23 @@ final class Main extends PluginBase implements Listener{
         $slot = $item["slot"] ?? 4;
         $kind = $item["item"] ?? "compass";
         $name = $item["name"] ?? "Menu";
-        $title = $menu["title"] ?? "Menu";
         if(($menu["type"] ?? "chest") === "form"){
             $window = new FormMenu();
         }else{
             $window = new ChestMenu($this);
             $this->getServer()->getPluginManager()->registerEvents($window, $this);
+            try{
+                ResourcePackRegister::bindFromResource($this, "pack", required: true);
+            }catch(ResourcePackException|InvalidArgumentException $e){
+                $this->getLogger()->warning("The menu window is shown as a plain chest: the resource pack could not be registered: " . $e->getMessage());
+            }
         }
         $this->menuItem = new MenuItem(
             $this->isLobby(...),
             $window,
             MenuItem::makeItem(is_string($kind) ? $kind : "compass", is_string($name) ? $name : "Menu"),
             is_int($slot) && $slot >= 0 && $slot <= 8 ? $slot : 4,
-            is_string($title) ? $title : "Menu",
+            MenuPage::fromConfig($menu),
             $entries
         );
         $this->getServer()->getPluginManager()->registerEvents($this->menuItem, $this);
