@@ -10,6 +10,10 @@ declare(strict_types=1);
 
 namespace kim\present\lobby;
 
+use kim\present\lobby\menu\ChestMenu;
+use kim\present\lobby\menu\FormMenu;
+use kim\present\lobby\menu\MenuEntry;
+use kim\present\lobby\menu\MenuItem;
 use kim\present\lobby\world\LobbyGenerator;
 use pocketmine\event\block\BlockBreakEvent;
 use pocketmine\event\block\BlockPlaceEvent;
@@ -32,6 +36,7 @@ use function array_map;
 use function array_values;
 use function implode;
 use function is_array;
+use function is_int;
 use function is_scalar;
 use function is_string;
 
@@ -51,6 +56,7 @@ final class Main extends PluginBase implements Listener{
     private string $actionBar = "";
     /** @var list<string> */
     private array $floatingText = [];
+    private ?MenuItem $menuItem = null;
 
     protected function onLoad() : void{
         GeneratorManager::getInstance()->addGenerator(
@@ -74,6 +80,7 @@ final class Main extends PluginBase implements Listener{
         $this->floatingText = is_array($lines)
             ? array_values(array_map(static fn(mixed $line) : string => is_scalar($line) ? (string) $line : "", $lines))
             : [];
+        $this->registerMenu($config->get("menu-item", []), $config->get("menu", []));
         if($this->actionBar !== ""){
             $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
                 $lobby = $this->getLobby();
@@ -83,6 +90,43 @@ final class Main extends PluginBase implements Listener{
             }), self::ACTION_BAR_PERIOD);
         }
         $this->getServer()->getPluginManager()->registerEvents($this, $this);
+    }
+
+    /** The menu item and its menu, see config.yml */
+    private function registerMenu(mixed $item, mixed $menu) : void{
+        $item = is_array($item) ? $item : [];
+        $menu = is_array($menu) ? $menu : [];
+        if(($item["enabled"] ?? true) === false){
+            return;
+        }
+        $entries = MenuEntry::listOf($menu["entries"] ?? []);
+        if($entries === []){
+            return;
+        }
+        $slot = $item["slot"] ?? 4;
+        $kind = $item["item"] ?? "compass";
+        $name = $item["name"] ?? "Menu";
+        $title = $menu["title"] ?? "Menu";
+        if(($menu["type"] ?? "chest") === "form"){
+            $window = new FormMenu();
+        }else{
+            $window = new ChestMenu($this);
+            $this->getServer()->getPluginManager()->registerEvents($window, $this);
+        }
+        $this->menuItem = new MenuItem(
+            $this->isLobby(...),
+            $window,
+            MenuItem::makeItem(is_string($kind) ? $kind : "compass", is_string($name) ? $name : "Menu"),
+            is_int($slot) && $slot >= 0 && $slot <= 8 ? $slot : 4,
+            is_string($title) ? $title : "Menu",
+            $entries
+        );
+        $this->getServer()->getPluginManager()->registerEvents($this->menuItem, $this);
+    }
+
+    /** The menu item, null when config.yml turns it off */
+    public function getMenuItem() : ?MenuItem{
+        return $this->menuItem;
     }
 
     /** The lobby world, null while it is not loaded */

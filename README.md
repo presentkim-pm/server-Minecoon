@@ -21,7 +21,7 @@ tools/              PhaseWorld 빌드, 서버팩 zip 빌드 스크립트
 
 | 프로젝트 | 설명 |
 |---|---|
-| [`plugins/Lobby`](plugins/Lobby) | 공중에 뜬 원형 광장 로비(생성기 `lobby`, `level-type=lobby`): 접속하면 로비 스폰으로 보내고, 블록·피해·배고픔·공허 낙하로부터 보호. 액션바와 떠 있는 글씨로 상시 안내(`config.yml`). 의존성 없음 |
+| [`plugins/Lobby`](plugins/Lobby) | 공중에 뜬 원형 광장 로비(생성기 `lobby`, `level-type=lobby`): 접속하면 로비 스폰으로 보내고, 블록·피해·배고픔·공허 낙하로부터 보호. 액션바와 떠 있는 글씨로 상시 안내, 손에 고정된 메뉴 아이템(버리거나 옮길 수 없음)으로 인벤토리 창 메뉴(InvUI, 또는 폼)를 열어 명령어 실행(`config.yml`). 의존성 없음 |
 | [`plugins/Minecoon`](plugins/Minecoon) | 코어 플러그인: 섬(세이브)·시설 생산과 판매(`facilities.yml`)·업그레이드 노드 트리(`nodes.yml`, 밸런스는 `composer simulate`로 확인)·DB(libdb)·다국어(libmultilingual)·`/섬` 명령(libcommand). [PhaseWorld](https://github.com/presentkim-pm/PhaseWorld) 필요 |
 
 ### 개발 방식
