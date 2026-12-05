@@ -12,14 +12,14 @@ An incremental tycoon server pack for axolotl-pm/PocketMine-MP 5.51+ (PHP 8.4). 
 
 ```
 plugins/<Plugin>/   PocketMine 플러그인. 각자 composer.json · composer.lock · plugin.yml · 테스트를 가진 독립 프로젝트
-libs/<library>/     Composer 라이브러리. 플러그인이 path 저장소로 참조하고, 빌드 때 phar에 셰이딩되어 들어감
+libs/<library>/     Composer 라이브러리(지금은 없음). 플러그인이 path 저장소로 참조하고, 빌드 때 phar에 셰이딩되어 들어감.
+                    형태가 잡히면 별도 저장소로 옮김(예: presentkim-pm/big-number)
 .github/workflows/  plugins/·libs/ 아래 프로젝트를 자동으로 찾아 테스트하고 플러그인 phar를 빌드
 ```
 
 | 프로젝트 | 설명 |
 |---|---|
 | [`plugins/Minecoon`](plugins/Minecoon) | 코어 플러그인: 섬(세이브)·시설 생산과 판매(`facilities.yml`)·업그레이드 노드 트리(`nodes.yml`, 밸런스는 `composer simulate`로 확인)·DB(libdb)·다국어(libmultilingual)·`/섬` 명령(libcommand). [PhaseWorld](https://github.com/presentkim-pm/PhaseWorld) 필요 |
-| [`libs/big-number`](libs/big-number) | 가수·지수로 저장하는 큰 수(BigNumber). 생산량·재화 계산과 `1.23K` 표기 |
 
 ### 개발 방식
 
