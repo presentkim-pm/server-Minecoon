@@ -24,6 +24,8 @@ final class Island{
     private array $nodes = [];
     /** @var array<string, FacilityState> facility id => state */
     private array $facilities = [];
+    /** @var array<string, IslandMember> uuid => member */
+    private array $members = [];
     private bool $dirty = false;
 
     public function __construct(
@@ -32,8 +34,46 @@ final class Island{
         private readonly int $createdAt,
         private int $savedAt,
         private int $prestige = 0,
-        private string $ownerName = ""
+        private string $ownerName = "",
+        private bool $public = false
     ){}
+
+    /** Whether anyone may visit the island while it is open */
+    public function isPublic() : bool{
+        return $this->public;
+    }
+
+    public function setPublic(bool $public) : void{
+        $this->public = $public;
+        $this->dirty = true;
+    }
+
+    /** @return array<string, IslandMember> uuid => member */
+    public function getMembers() : array{
+        return $this->members;
+    }
+
+    public function getMember(string $player) : ?IslandMember{
+        return $this->members[$player] ?? null;
+    }
+
+    public function setMember(IslandMember $member) : void{
+        $this->members[$member->player] = $member;
+        $this->dirty = true;
+    }
+
+    public function removeMember(string $player) : void{
+        unset($this->members[$player]);
+        $this->dirty = true;
+    }
+
+    /** The role of the player (uuid) on the island: the owner, a stored member or manager, or a visitor */
+    public function getRole(string $player) : IslandRole{
+        if($player === $this->owner){
+            return IslandRole::OWNER;
+        }
+        return $this->members[$player]->role ?? IslandRole::VISITOR;
+    }
 
     /** Name of the owner the last time they opened the island, for the ranking. Empty before that. */
     public function getOwnerName() : string{

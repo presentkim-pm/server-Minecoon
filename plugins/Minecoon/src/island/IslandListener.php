@@ -26,19 +26,36 @@ use function intdiv;
 final readonly class IslandListener implements Listener{
     public function __construct(private Main $plugin){}
 
-    /** An island closes when its owner leaves the server. */
+    /**
+     * An island closes when the last of its owner and managers leaves the server. Its members and visitors cannot stay
+     * on a closed island.
+     */
     public function onQuit(PlayerQuitEvent $event) : void{
-        $owner = $event->getPlayer()->getUniqueId()->toString();
-        if($this->plugin->getIslands()->get($owner) === null){
-            return;
-        }
-        Await::f2c(function() use ($owner) : \Generator{
-            try{
-                yield from $this->plugin->getIslands()->close($owner);
-            }catch(Throwable $e){
-                $this->plugin->getLogger()->logException($e);
+        $leaving = $event->getPlayer();
+        foreach($this->plugin->getIslands()->getAll() as $opened){
+            $island = $opened->island;
+            if(!$island->getRole($leaving->getUniqueId()->toString())->canManage() || $this->hasManagerOnline($island, $leaving)){
+                continue;
             }
-        });
+            $owner = $island->getOwner();
+            Await::f2c(function() use ($owner) : \Generator{
+                try{
+                    yield from $this->plugin->getIslands()->close($owner);
+                }catch(Throwable $e){
+                    $this->plugin->getLogger()->logException($e);
+                }
+            });
+        }
+    }
+
+    /** Whether someone other than the leaving player who can keep the island open is on the server */
+    private function hasManagerOnline(Island $island, Player $leaving) : bool{
+        foreach($this->plugin->getServer()->getOnlinePlayers() as $player){
+            if($player !== $leaving && $island->getRole($player->getUniqueId()->toString())->canManage()){
+                return true;
+            }
+        }
+        return false;
     }
 
     /** @priority LOW */
@@ -58,13 +75,13 @@ final readonly class IslandListener implements Listener{
         }
     }
 
-    /** Only the owner builds on an island, and only inside the usable area. */
+    /** The owner, managers and members build on an island (not visitors), and only inside the usable area. */
     private function canBuild(Player $player, World $world, Vector3 $pos) : bool{
         $opened = $this->plugin->getIslands()->getByWorld($world);
         if($opened === null){
             return true; // not an island
         }
-        if($opened->island->getOwner() !== $player->getUniqueId()->toString()){
+        if(!$opened->island->getRole($player->getUniqueId()->toString())->canPlay()){
             return false;
         }
         $half = intdiv($this->plugin->getAreaSize($opened->island), 2);

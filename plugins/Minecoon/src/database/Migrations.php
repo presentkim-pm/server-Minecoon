@@ -43,6 +43,13 @@ final class Migrations{
             3 => static function(Transaction $tx) : Generator{
                 yield from self::addColumn($tx, "islands", "owner_name", "VARCHAR(32) NOT NULL DEFAULT ''");
             },
+            // M3: members and public islands
+            4 => static function(Transaction $tx) use ($tables) : Generator{
+                yield from $tx->createMissing($tables->members);
+            },
+            5 => static function(Transaction $tx) : Generator{
+                yield from self::addColumn($tx, "islands", "is_public", "INTEGER NOT NULL DEFAULT 0");
+            },
         ];
     }
 
