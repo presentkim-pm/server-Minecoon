@@ -1,0 +1,1509 @@
+// The menu window of OreMenu (MenuWindow): drawn over the chest screen of the menu entity named "§o§m§n§u".
+// The server writes the window in the names of the slot items (Layout::SLOT_*). A press drops one item of a button
+// slot (button.drop_one): buttons are full stacks, so the slot is never empty and nothing moves while the server
+// answers. Showing another page rewrites the slots: the window stays open. Lines and colors are those of the vanilla
+// Bedrock screens (Ore UI style), one texture pixel per GUI pixel.
+{
+  "namespace": "ore_menu",
+  "rect": {
+    "type": "image",
+    "texture": "textures/ui/White",
+    "anchor_from": "top_left",
+    "anchor_to": "top_left"
+  },
+  "slot_label": {
+    "type": "label",
+    "localize": false,
+    "text": "#text",
+    "anchor_from": "left_middle",
+    "anchor_to": "left_middle",
+    "layer": 6,
+    "$source|default": "(#hover_text - '§o' - '§f' - '§r')",
+    "bindings": [
+      {
+        "binding_type": "collection",
+        "binding_collection_name": "container_items",
+        "binding_name": "#hover_text",
+        "binding_condition": "always"
+      },
+      {
+        "binding_type": "view",
+        "binding_condition": "always",
+        "source_property_name": "$source",
+        "target_property_name": "#text"
+      }
+    ]
+  },
+  "filled_slot": {
+    "type": "panel",
+    "bindings": [
+      {
+        "binding_type": "collection",
+        "binding_collection_name": "container_items",
+        "binding_name": "#hover_text",
+        "binding_condition": "always"
+      },
+      {
+        "binding_type": "view",
+        "binding_condition": "always",
+        "source_property_name": "(not (#hover_text = ''))",
+        "target_property_name": "#visible"
+      }
+    ]
+  },
+  "slot_button": {
+    "type": "button",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "layer": 1,
+    "default_control": "default",
+    "hover_control": "hover",
+    "pressed_control": "pressed",
+    "sound_name": "random.click",
+    "sound_volume": 1.0,
+    "sound_pitch": 1.0,
+    "bindings": [
+      {
+        "binding_type": "collection_details",
+        "binding_collection_name": "container_items"
+      }
+    ],
+    "button_mappings": [
+      {
+        "from_button_id": "button.menu_select",
+        "to_button_id": "button.drop_one",
+        "mapping_type": "pressed",
+        "consume_event": false
+      },
+      {
+        "from_button_id": "button.menu_ok",
+        "to_button_id": "button.drop_one",
+        "mapping_type": "pressed",
+        "consume_event": false
+      }
+    ]
+  },
+  "selected_face": {
+    "type": "panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "controls": [
+      {
+        "top@ore_menu.rect": {
+          "size": [
+            "100%",
+            1
+          ],
+          "color": [
+            0.169,
+            0.173,
+            0.173
+          ]
+        }
+      },
+      {
+        "face@ore_menu.rect": {
+          "size": [
+            "100%",
+            "100% - 2px"
+          ],
+          "offset": [
+            0,
+            1
+          ],
+          "color": [
+            0.282,
+            0.286,
+            0.29
+          ]
+        }
+      },
+      {
+        "bottom@ore_menu.rect": {
+          "size": [
+            "100%",
+            1
+          ],
+          "anchor_from": "bottom_left",
+          "anchor_to": "bottom_left",
+          "color": [
+            0.353,
+            0.357,
+            0.361
+          ]
+        }
+      }
+    ]
+  },
+  "focus_frame": {
+    "type": "panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "controls": [
+      {
+        "top@ore_menu.rect": {
+          "size": [
+            "100%",
+            1
+          ],
+          "color": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "bottom@ore_menu.rect": {
+          "size": [
+            "100%",
+            1
+          ],
+          "anchor_from": "bottom_left",
+          "anchor_to": "bottom_left",
+          "color": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "left@ore_menu.rect": {
+          "size": [
+            1,
+            "100%"
+          ],
+          "color": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "right@ore_menu.rect": {
+          "size": [
+            1,
+            "100%"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "color": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    ]
+  },
+  "nav_header@ore_menu.filled_slot": {
+    "size": [
+      120,
+      18
+    ],
+    "controls": [
+      {
+        "text@ore_menu.slot_label": {
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            8,
+            5
+          ],
+          "color": [
+            0.816,
+            0.82,
+            0.831
+          ],
+          "font_scale_factor": 0.8
+        }
+      },
+      {
+        "line_dark@ore_menu.rect": {
+          "size": [
+            "100%",
+            1
+          ],
+          "offset": [
+            0,
+            16
+          ],
+          "color": [
+            0.114,
+            0.118,
+            0.122
+          ]
+        }
+      },
+      {
+        "line_light@ore_menu.rect": {
+          "size": [
+            "100%",
+            1
+          ],
+          "offset": [
+            0,
+            17
+          ],
+          "color": [
+            0.271,
+            0.275,
+            0.278
+          ]
+        }
+      }
+    ]
+  },
+  "nav_item@ore_menu.filled_slot": {
+    "size": [
+      120,
+      20
+    ],
+    "controls": [
+      {
+        "button@ore_menu.slot_button": {
+          "controls": [
+            {
+              "default": {
+                "type": "panel",
+                "size": [
+                  "100%",
+                  "100%"
+                ]
+              }
+            },
+            {
+              "hover@ore_menu.focus_frame": {}
+            },
+            {
+              "pressed@ore_menu.selected_face": {}
+            }
+          ]
+        }
+      },
+      {
+        "icon": {
+          "type": "custom",
+          "renderer": "inventory_item_renderer",
+          "size": [
+            16,
+            16
+          ],
+          "offset": [
+            6,
+            0
+          ],
+          "anchor_from": "left_middle",
+          "anchor_to": "left_middle",
+          "layer": 5,
+          "bindings": [
+            {
+              "binding_type": "collection",
+              "binding_collection_name": "container_items",
+              "binding_name": "#item_id_aux",
+              "binding_condition": "always"
+            }
+          ]
+        }
+      },
+      {
+        "text@ore_menu.slot_label": {
+          "offset": [
+            28,
+            0
+          ],
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "$source": "(#hover_text - '§o' - '§f' - '§r' - '§e' - '§b' - '§d')"
+        }
+      }
+    ]
+  },
+  "nav": {
+    "type": "stack_panel",
+    "orientation": "vertical",
+    "collection_name": "container_items",
+    "size": [
+      120,
+      190
+    ],
+    "offset": [
+      1,
+      24
+    ],
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "layer": 3,
+    "controls": [
+      {
+        "header_0@ore_menu.nav_header": {
+          "collection_index": 8
+        }
+      },
+      {
+        "item_0@ore_menu.nav_item": {
+          "collection_index": 0
+        }
+      },
+      {
+        "selected_0@ore_menu.nav_selected": {
+          "collection_index": 16
+        }
+      },
+      {
+        "header_1@ore_menu.nav_header": {
+          "collection_index": 9
+        }
+      },
+      {
+        "item_1@ore_menu.nav_item": {
+          "collection_index": 1
+        }
+      },
+      {
+        "selected_1@ore_menu.nav_selected": {
+          "collection_index": 17
+        }
+      },
+      {
+        "header_2@ore_menu.nav_header": {
+          "collection_index": 10
+        }
+      },
+      {
+        "item_2@ore_menu.nav_item": {
+          "collection_index": 2
+        }
+      },
+      {
+        "selected_2@ore_menu.nav_selected": {
+          "collection_index": 18
+        }
+      },
+      {
+        "header_3@ore_menu.nav_header": {
+          "collection_index": 11
+        }
+      },
+      {
+        "item_3@ore_menu.nav_item": {
+          "collection_index": 3
+        }
+      },
+      {
+        "selected_3@ore_menu.nav_selected": {
+          "collection_index": 19
+        }
+      },
+      {
+        "header_4@ore_menu.nav_header": {
+          "collection_index": 12
+        }
+      },
+      {
+        "item_4@ore_menu.nav_item": {
+          "collection_index": 4
+        }
+      },
+      {
+        "selected_4@ore_menu.nav_selected": {
+          "collection_index": 20
+        }
+      },
+      {
+        "header_5@ore_menu.nav_header": {
+          "collection_index": 13
+        }
+      },
+      {
+        "item_5@ore_menu.nav_item": {
+          "collection_index": 5
+        }
+      },
+      {
+        "selected_5@ore_menu.nav_selected": {
+          "collection_index": 21
+        }
+      },
+      {
+        "header_6@ore_menu.nav_header": {
+          "collection_index": 14
+        }
+      },
+      {
+        "item_6@ore_menu.nav_item": {
+          "collection_index": 6
+        }
+      },
+      {
+        "selected_6@ore_menu.nav_selected": {
+          "collection_index": 22
+        }
+      },
+      {
+        "header_7@ore_menu.nav_header": {
+          "collection_index": 15
+        }
+      },
+      {
+        "item_7@ore_menu.nav_item": {
+          "collection_index": 7
+        }
+      },
+      {
+        "selected_7@ore_menu.nav_selected": {
+          "collection_index": 23
+        }
+      }
+    ]
+  },
+  "banner@ore_menu.filled_slot": {
+    "size": [
+      261,
+      30
+    ],
+    "controls": [
+      {
+        "border@ore_menu.rect": {
+          "size": [
+            253,
+            22
+          ],
+          "offset": [
+            4,
+            3
+          ],
+          "color": [
+            0.118,
+            0.118,
+            0.122
+          ]
+        }
+      },
+      {
+        "face@ore_menu.rect": {
+          "size": [
+            251,
+            20
+          ],
+          "offset": [
+            5,
+            4
+          ],
+          "color": [
+            0.192,
+            0.196,
+            0.2
+          ]
+        }
+      },
+      {
+        "text_area": {
+          "type": "panel",
+          "size": [
+            239,
+            20
+          ],
+          "offset": [
+            11,
+            4
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "controls": [
+            {
+              "text@ore_menu.slot_label": {
+                "color": [
+                  1,
+                  1,
+                  1
+                ],
+                "font_scale_factor": 0.8,
+                "$source": "(#hover_text - '§o')"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "line_dark@ore_menu.rect": {
+          "size": [
+            "100%",
+            1
+          ],
+          "offset": [
+            0,
+            28
+          ],
+          "color": [
+            0.196,
+            0.2,
+            0.204
+          ]
+        }
+      },
+      {
+        "line_light@ore_menu.rect": {
+          "size": [
+            "100%",
+            1
+          ],
+          "offset": [
+            0,
+            29
+          ],
+          "color": [
+            0.353,
+            0.357,
+            0.361
+          ]
+        }
+      }
+    ]
+  },
+  "heading@ore_menu.filled_slot": {
+    "size": [
+      261,
+      24
+    ],
+    "controls": [
+      {
+        "text@ore_menu.slot_label": {
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            12,
+            10
+          ],
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "$source": "(#hover_text - '§o')"
+        }
+      }
+    ]
+  },
+  "body@ore_menu.filled_slot": {
+    "size": [
+      261,
+      "100%c + 8px"
+    ],
+    "controls": [
+      {
+        "text@ore_menu.slot_label": {
+          "size": [
+            237,
+            "default"
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            12,
+            4
+          ],
+          "color": [
+            0.694,
+            0.698,
+            0.71
+          ],
+          "font_scale_factor": 0.8,
+          "$source": "(#hover_text - '§o')"
+        }
+      }
+    ]
+  },
+  "content": {
+    "type": "stack_panel",
+    "orientation": "vertical",
+    "collection_name": "container_items",
+    "size": [
+      261,
+      "100%c"
+    ],
+    "offset": [
+      0,
+      0
+    ],
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "layer": 3,
+    "controls": [
+      {
+        "banner@ore_menu.banner": {
+          "collection_index": 25
+        }
+      },
+      {
+        "heading@ore_menu.heading": {
+          "collection_index": 26
+        }
+      },
+      {
+        "body@ore_menu.body": {
+          "collection_index": 27
+        }
+      },
+      {
+        "row_0@ore_menu.row": {
+          "collection_index": 29
+        }
+      },
+      {
+        "row_1@ore_menu.row": {
+          "collection_index": 30
+        }
+      },
+      {
+        "row_2@ore_menu.row": {
+          "collection_index": 31
+        }
+      },
+      {
+        "row_3@ore_menu.row": {
+          "collection_index": 32
+        }
+      },
+      {
+        "row_4@ore_menu.row": {
+          "collection_index": 33
+        }
+      },
+      {
+        "row_5@ore_menu.row": {
+          "collection_index": 34
+        }
+      },
+      {
+        "row_6@ore_menu.row": {
+          "collection_index": 35
+        }
+      },
+      {
+        "row_7@ore_menu.row": {
+          "collection_index": 36
+        }
+      }
+    ]
+  },
+  "primary_text@ore_menu.slot_label": {
+    "anchor_from": "center",
+    "anchor_to": "center",
+    "color": [
+      1,
+      1,
+      1
+    ],
+    "shadow": true
+  },
+  "primary_face": {
+    "type": "panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "$face_color|default": [
+      0.22,
+      0.494,
+      0.141
+    ],
+    "controls": [
+      {
+        "outline@ore_menu.rect": {
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "color": [
+            0.118,
+            0.118,
+            0.122
+          ]
+        }
+      },
+      {
+        "face@ore_menu.rect": {
+          "size": [
+            "100% - 2px",
+            18
+          ],
+          "offset": [
+            1,
+            1
+          ],
+          "color": "$face_color",
+          "layer": 1
+        }
+      },
+      {
+        "light_top@ore_menu.rect": {
+          "size": [
+            "100% - 2px",
+            1
+          ],
+          "offset": [
+            1,
+            1
+          ],
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "alpha": 0.2,
+          "layer": 2
+        }
+      },
+      {
+        "light_left@ore_menu.rect": {
+          "size": [
+            1,
+            18
+          ],
+          "offset": [
+            1,
+            1
+          ],
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "alpha": 0.2,
+          "layer": 2
+        }
+      },
+      {
+        "stroke_right@ore_menu.rect": {
+          "size": [
+            1,
+            18
+          ],
+          "offset": [
+            -1,
+            1
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "color": [
+            0.314,
+            0.569,
+            0.239
+          ],
+          "layer": 2
+        }
+      },
+      {
+        "stroke_bottom@ore_menu.rect": {
+          "size": [
+            "100% - 2px",
+            1
+          ],
+          "offset": [
+            1,
+            18
+          ],
+          "color": [
+            0.314,
+            0.569,
+            0.239
+          ],
+          "layer": 2
+        }
+      },
+      {
+        "depth@ore_menu.rect": {
+          "size": [
+            "100% - 2px",
+            2
+          ],
+          "offset": [
+            1,
+            19
+          ],
+          "color": [
+            0.114,
+            0.302,
+            0.075
+          ],
+          "layer": 1
+        }
+      },
+      {
+        "text@ore_menu.primary_text": {
+          "offset": [
+            0,
+            -2
+          ]
+        }
+      }
+    ]
+  },
+  "primary_face_pressed": {
+    "type": "panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "controls": [
+      {
+        "outline@ore_menu.rect": {
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "color": [
+            0.118,
+            0.118,
+            0.122
+          ]
+        }
+      },
+      {
+        "face@ore_menu.rect": {
+          "size": [
+            "100% - 2px",
+            18
+          ],
+          "offset": [
+            1,
+            3
+          ],
+          "color": [
+            0.22,
+            0.494,
+            0.141
+          ],
+          "layer": 1
+        }
+      },
+      {
+        "light_top@ore_menu.rect": {
+          "size": [
+            "100% - 2px",
+            1
+          ],
+          "offset": [
+            1,
+            3
+          ],
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "alpha": 0.2,
+          "layer": 2
+        }
+      },
+      {
+        "light_left@ore_menu.rect": {
+          "size": [
+            1,
+            18
+          ],
+          "offset": [
+            1,
+            3
+          ],
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "alpha": 0.2,
+          "layer": 2
+        }
+      },
+      {
+        "stroke_right@ore_menu.rect": {
+          "size": [
+            1,
+            18
+          ],
+          "offset": [
+            -1,
+            3
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "color": [
+            0.314,
+            0.569,
+            0.239
+          ],
+          "layer": 2
+        }
+      },
+      {
+        "stroke_bottom@ore_menu.rect": {
+          "size": [
+            "100% - 2px",
+            1
+          ],
+          "offset": [
+            1,
+            20
+          ],
+          "color": [
+            0.314,
+            0.569,
+            0.239
+          ],
+          "layer": 2
+        }
+      },
+      {
+        "text@ore_menu.primary_text": {
+          "offset": [
+            0,
+            0
+          ]
+        }
+      }
+    ]
+  },
+  "primary@ore_menu.filled_slot": {
+    "size": [
+      237,
+      22
+    ],
+    "controls": [
+      {
+        "button@ore_menu.slot_button": {
+          "controls": [
+            {
+              "default@ore_menu.primary_face": {}
+            },
+            {
+              "hover@ore_menu.primary_face": {
+                "$face_color": [
+                  0.153,
+                  0.357,
+                  0.102
+                ]
+              }
+            },
+            {
+              "pressed@ore_menu.primary_face_pressed": {}
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "primary_slot": {
+    "type": "stack_panel",
+    "orientation": "vertical",
+    "collection_name": "container_items",
+    "size": [
+      237,
+      22
+    ],
+    "offset": [
+      134,
+      184
+    ],
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "layer": 3,
+    "controls": [
+      {
+        "primary@ore_menu.primary": {
+          "collection_index": 28
+        }
+      }
+    ]
+  },
+  "title_slot": {
+    "type": "stack_panel",
+    "orientation": "vertical",
+    "collection_name": "container_items",
+    "size": [
+      340,
+      18
+    ],
+    "offset": [
+      22,
+      1
+    ],
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "layer": 3,
+    "controls": [
+      {
+        "title": {
+          "type": "panel",
+          "size": [
+            340,
+            18
+          ],
+          "collection_index": 24,
+          "controls": [
+            {
+              "text@ore_menu.slot_label": {
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "color": [
+                  0.192,
+                  0.196,
+                  0.2
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "window": {
+    "type": "panel",
+    "size": [
+      384,
+      216
+    ],
+    "layer": 2,
+    "controls": [
+      {
+        "outline@ore_menu.rect": {
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "color": [
+            0.082,
+            0.082,
+            0.086
+          ],
+          "layer": 1
+        }
+      },
+      {
+        "title_face@ore_menu.rect": {
+          "size": [
+            382,
+            18
+          ],
+          "offset": [
+            1,
+            1
+          ],
+          "color": [
+            0.902,
+            0.91,
+            0.922
+          ],
+          "layer": 2
+        }
+      },
+      {
+        "title_light@ore_menu.rect": {
+          "size": [
+            382,
+            1
+          ],
+          "offset": [
+            1,
+            19
+          ],
+          "color": [
+            0.922,
+            0.929,
+            0.937
+          ],
+          "layer": 2
+        }
+      },
+      {
+        "title_shade@ore_menu.rect": {
+          "size": [
+            382,
+            2
+          ],
+          "offset": [
+            1,
+            20
+          ],
+          "color": [
+            0.694,
+            0.698,
+            0.71
+          ],
+          "layer": 2
+        }
+      },
+      {
+        "nav_face@ore_menu.rect": {
+          "size": [
+            120,
+            192
+          ],
+          "offset": [
+            1,
+            23
+          ],
+          "color": [
+            0.192,
+            0.196,
+            0.2
+          ],
+          "layer": 2
+        }
+      },
+      {
+        "nav_line@ore_menu.rect": {
+          "size": [
+            1,
+            192
+          ],
+          "offset": [
+            121,
+            23
+          ],
+          "color": [
+            0.118,
+            0.118,
+            0.122
+          ],
+          "layer": 2
+        }
+      },
+      {
+        "content_face@ore_menu.rect": {
+          "size": [
+            261,
+            192
+          ],
+          "offset": [
+            122,
+            23
+          ],
+          "color": [
+            0.282,
+            0.286,
+            0.29
+          ],
+          "layer": 2
+        }
+      },
+      {
+        "title@ore_menu.title_slot": {}
+      },
+      {
+        "nav@ore_menu.nav": {}
+      },
+      {
+        "content@ore_menu.content_clip": {}
+      },
+      {
+        "primary@ore_menu.primary_slot": {}
+      },
+      {
+        "close@common.close_button": {
+          "layer": 4
+        }
+      }
+    ]
+  },
+  "empty_cell": {
+    "type": "panel",
+    "size": [
+      18,
+      18
+    ]
+  },
+  "overlay": {
+    "type": "panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "layer": 1,
+    "controls": [
+      {
+        "host": {
+          "type": "panel",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "ignored": "(not ($ore_menu_title = '§o§m§n§u'))",
+          "controls": [
+            {
+              "entity_ui_hide_vanilla": {
+                "type": "panel",
+                "size": [
+                  0,
+                  0
+                ],
+                "property_bag": {
+                  "#entity_ui_vanilla_visible": false
+                }
+              }
+            },
+            {
+              "cover": {
+                "type": "input_panel",
+                "modal": true,
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 1,
+                "controls": [
+                  {
+                    "sync_grid": {
+                      "type": "grid",
+                      "size": [
+                        162,
+                        108
+                      ],
+                      "grid_rescaling_type": "horizontal",
+                      "maximum_grid_items": 54,
+                      "collection_name": "container_items",
+                      "grid_item_template": "ore_menu.empty_cell"
+                    }
+                  },
+                  {
+                    "window@ore_menu.window": {}
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "$ore_menu_title": "$container_title"
+  },
+  "nav_selected@ore_menu.filled_slot": {
+    "size": [
+      120,
+      20
+    ],
+    "controls": [
+      {
+        "button@ore_menu.slot_button": {
+          "controls": [
+            {
+              "default@ore_menu.selected_face": {}
+            },
+            {
+              "hover@ore_menu.selected_face": {}
+            },
+            {
+              "pressed@ore_menu.selected_face": {}
+            }
+          ]
+        }
+      },
+      {
+        "icon": {
+          "type": "custom",
+          "renderer": "inventory_item_renderer",
+          "size": [
+            16,
+            16
+          ],
+          "offset": [
+            6,
+            0
+          ],
+          "anchor_from": "left_middle",
+          "anchor_to": "left_middle",
+          "layer": 5,
+          "bindings": [
+            {
+              "binding_type": "collection",
+              "binding_collection_name": "container_items",
+              "binding_name": "#item_id_aux",
+              "binding_condition": "always"
+            }
+          ]
+        }
+      },
+      {
+        "text@ore_menu.slot_label": {
+          "offset": [
+            28,
+            0
+          ],
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "$source": "(#hover_text - '§o' - '§f' - '§r' - '§e' - '§b' - '§d')"
+        }
+      }
+    ]
+  },
+  "row_face": {
+    "type": "panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "$row_color|default": [
+      0.192,
+      0.196,
+      0.2
+    ],
+    "controls": [
+      {
+        "outline@ore_menu.rect": {
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "color": [
+            0.118,
+            0.118,
+            0.122
+          ]
+        }
+      },
+      {
+        "face@ore_menu.rect": {
+          "size": [
+            "100% - 2px",
+            "100% - 2px"
+          ],
+          "offset": [
+            1,
+            1
+          ],
+          "color": "$row_color",
+          "layer": 1
+        }
+      }
+    ]
+  },
+  "row@ore_menu.filled_slot": {
+    "size": [
+      261,
+      20
+    ],
+    "controls": [
+      {
+        "frame": {
+          "type": "panel",
+          "size": [
+            237,
+            18
+          ],
+          "offset": [
+            12,
+            1
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "controls": [
+            {
+              "button@ore_menu.slot_button": {
+                "controls": [
+                  {
+                    "default@ore_menu.row_face": {}
+                  },
+                  {
+                    "hover@ore_menu.row_face": {
+                      "$row_color": [
+                        0.353,
+                        0.357,
+                        0.361
+                      ]
+                    }
+                  },
+                  {
+                    "pressed@ore_menu.row_face": {
+                      "$row_color": [
+                        0.271,
+                        0.275,
+                        0.278
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "icon": {
+                "type": "custom",
+                "renderer": "inventory_item_renderer",
+                "size": [
+                  16,
+                  16
+                ],
+                "offset": [
+                  3,
+                  0
+                ],
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "layer": 5,
+                "bindings": [
+                  {
+                    "binding_type": "collection",
+                    "binding_collection_name": "container_items",
+                    "binding_name": "#item_id_aux",
+                    "binding_condition": "always"
+                  }
+                ]
+              }
+            },
+            {
+              "text@ore_menu.slot_label": {
+                "offset": [
+                  23,
+                  0
+                ],
+                "color": [
+                  1,
+                  1,
+                  1
+                ],
+                "size": [
+                  208,
+                  "default"
+                ],
+                "$source": "(#hover_text - '§o')"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "content_clip": {
+    "type": "panel",
+    "size": [
+      261,
+      160
+    ],
+    "offset": [
+      122,
+      23
+    ],
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "clips_children": true,
+    "layer": 3,
+    "controls": [
+      {
+        "content@ore_menu.content": {}
+      }
+    ]
+  }
+}

@@ -21,8 +21,9 @@ tools/              PhaseWorld 빌드, 서버팩 zip 빌드 스크립트
 
 | 프로젝트 | 설명 |
 |---|---|
-| [`plugins/Lobby`](plugins/Lobby) | 공중에 뜬 원형 광장 로비(생성기 `lobby`, `level-type=lobby`): 접속하면 로비 스폰으로 보내고, 블록·피해·배고픔·공허 낙하로부터 보호. 액션바와 떠 있는 글씨로 상시 안내, 손에 고정된 메뉴 아이템(버리거나 옮길 수 없음)으로 인벤토리 창 메뉴(InvUI, 또는 폼)를 열어 명령어 실행(`config.yml`). 창은 플러그인 리소스팩(`resources/pack`)이 Bedrock 바닐라 화면 모양으로 그림. 플러그인 의존성 없음 |
-| [`plugins/Minecoon`](plugins/Minecoon) | 코어 플러그인: 섬(세이브)·시설 생산과 판매(`facilities.yml`)·업그레이드 노드 트리(`nodes.yml`, 밸런스는 `composer simulate`로 확인)·DB(libdb)·다국어(libmultilingual)·`/섬` 명령(libcommand). [PhaseWorld](https://github.com/presentkim-pm/PhaseWorld) 필요 |
+| [`plugins/Lobby`](plugins/Lobby) | 공중에 뜬 원형 광장 로비(생성기 `lobby`, `level-type=lobby`): 접속하면 로비 스폰으로 보내고, 블록·피해·배고픔·공허 낙하로부터 보호. 로비에 있는 동안 액션바 안내(`config.yml`). 플러그인 의존성 없음 |
+| [`plugins/OreMenu`](plugins/OreMenu) | 메뉴 아이템과 메뉴 창: 모든 월드에서 핫바 칸에 고정된 아이템(버리거나 옮길 수 없음, 기본 월드에서는 손에 고정)을 쓰면 인벤토리 창 메뉴(InvUI)가 열림. 왼쪽 탭을 고르거나 버튼을 누르면 창을 다시 열지 않고 같은 창에서 화면이 바뀜. 탭은 다른 플러그인이 `addTab()`으로 더하고, `config.yml`로 글·명령어 탭도 더할 수 있음. 창은 플러그인 리소스팩(`resources/pack`)이 Bedrock Ore UI 모양으로 그림. 플러그인 의존성 없음 |
+| [`plugins/Minecoon`](plugins/Minecoon) | 코어 플러그인: 섬(세이브)·시설 생산과 판매(`facilities.yml`)·업그레이드 노드 트리(`nodes.yml`, 밸런스는 `composer simulate`로 확인)·DB(libdb)·다국어(libmultilingual)·`/섬` 명령(libcommand)·섬 화면 오른쪽 HUD(현재 목표·코인·자원과 초당 생산)·OreMenu 탭(내 섬·시설·구성원·순위·공개 섬·도움말, OreMenu가 있을 때). [PhaseWorld](https://github.com/presentkim-pm/PhaseWorld) 필요 |
 
 ### 개발 방식
 

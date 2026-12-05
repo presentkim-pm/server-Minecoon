@@ -1,10 +1,10 @@
-// Puts the lobby menu window in the container panel of the pocket screen and hides the vanilla chest while it is open.
+// Puts the menu window of OreMenu in the container panel of the pocket screen and hides the vanilla chest while it is open.
 {
   "namespace": "pocket_containers",
 
   "panel": {
     "modifications": [
-      { "array_name": "controls", "operation": "insert_back", "value": [ { "lobby_menu_overlay@lobby_menu.overlay": {} } ] }
+      { "array_name": "controls", "operation": "insert_back", "value": [ { "ore_menu_overlay@ore_menu.overlay": {} } ] }
     ]
   },
 

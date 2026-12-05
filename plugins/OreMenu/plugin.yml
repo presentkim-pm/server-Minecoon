@@ -1,0 +1,10 @@
+---
+name: OreMenu
+main: kim\present\oremenu\Main
+src-namespace-prefix: kim\present\oremenu
+version: "0.1.0"
+api: [ 5.51.0 ]
+author: PresentKim
+description: A menu item that opens a menu window in the Bedrock style, whose tabs other plugins add
+website: https://github.com/presentkim-pm/server-Minecoon
+...
