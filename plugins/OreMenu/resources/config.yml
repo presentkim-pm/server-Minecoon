@@ -26,8 +26,8 @@ menu-item:
 #     heading: "§l서버 규칙"
 #     body:
 #       - "1. 다른 플레이어를 존중하세요"
-#     # 아래 버튼 목록(최대 8개)과 초록 버튼은 그 명령어를 플레이어가 입력한 것처럼 실행합니다
-#     # The buttons (8 at most) and the green button run their command as if the player typed it
+#     # 아래 버튼 목록(최대 6개)과 초록 버튼은 그 명령어를 플레이어가 입력한 것처럼 실행합니다
+#     # The buttons (6 at most) and the green button run their command as if the player typed it
 #     buttons:
 #       - { name: "디스코드 주소", icon: paper, command: "discord" }
 #     primary: { name: "로비로", command: "spawn" }

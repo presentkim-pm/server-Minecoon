@@ -18,47 +18,54 @@ use pocketmine\item\Item;
 use pocketmine\item\StringToItemParser;
 use pocketmine\item\VanillaItems;
 
-use function array_slice;
 
 /**
  * Where the window is written in the slots of its container. The resource pack (resources/pack/ui/ore_menu.json) reads
- * the names of the slot items at these indexes: texts are names of paper items, an empty slot hides its part. Buttons
- * (tabs, rows, the primary button) are full stacks: a press drops one item.
+ * the names of the slot items at these indexes (tools/ore_menu_ui.py makes it from them): texts are names of paper
+ * items, an empty slot hides its part. Buttons (tabs, rows, the primary button) are full stacks: a press drops one item.
  */
 final class Layout{
     public const int SIZE = 54;
-    /** Tabs shown in the navigation */
-    public const int MAX_TABS = 8;
-    /** A tab in slot SLOT_TAB + i, or in SLOT_TAB_SELECTED + i when its page is shown; its section in SLOT_SECTION + i */
+    /** Rows of the navigation: each one is a tab or the heading of a section */
+    public const int NAV_ROWS = 9;
+    /** Row r of the navigation: a tab in slot SLOT_TAB + r, or a section heading in SLOT_SECTION + r */
     public const int SLOT_TAB = 0;
-    public const int SLOT_SECTION = 8;
-    public const int SLOT_TAB_SELECTED = 16;
-    public const int SLOT_TITLE = 24;
-    public const int SLOT_BANNER = 25;
-    public const int SLOT_HEADING = 26;
-    public const int SLOT_BODY = 27;
-    public const int SLOT_PRIMARY = 28;
+    public const int SLOT_SECTION = 9;
+    public const int SLOT_TITLE = 18;
+    public const int SLOT_BANNER = 19;
+    public const int SLOT_HEADING = 20;
+    public const int SLOT_BODY = 21;
+    public const int SLOT_PRIMARY = 22;
     /** Row i of the page in SLOT_ROW + i */
-    public const int SLOT_ROW = 29;
+    public const int SLOT_ROW = 23;
+    /** Ends the name of the tab whose page is shown: the pack draws it as chosen and does not show the code */
+    public const string SELECTED = "§q";
 
     /**
-     * Writes the window: its title, the tabs (the one with $selected id drawn as chosen) and the page.
+     * Writes the window: its title, the tabs (the one with $selected id drawn as chosen, under the heading of its
+     * section when it differs from the one before) and the page. Tabs that do not fit are left out.
      *
-     * @param list<array{Tab, string, string}>     $tabs the tabs with their name and section for the player
+     * @param list<array{Tab, string, string}>             $tabs   the tabs with their name and section for the player
      * @param Closure(Tab) : (Closure(MenuSession) : void) $choose what choosing a tab does
      */
     public static function fill(MenuInventory $inventory, string $title, array $tabs, ?string $selected, Page $page, Closure $choose) : void{
         $items = [];
         $actions = [];
         $section = "";
-        foreach(array_slice($tabs, 0, self::MAX_TABS) as $i => [$tab, $name, $tabSection]){
-            $slot = ($tab->id === $selected ? self::SLOT_TAB_SELECTED : self::SLOT_TAB) + $i;
-            $items[$slot] = self::stack(self::icon($tab->icon, $name));
-            $actions[$slot] = $choose($tab);
+        $row = 0;
+        foreach($tabs as [$tab, $name, $tabSection]){
             if($tabSection !== $section){
                 $section = $tabSection;
-                $items[self::SLOT_SECTION + $i] = self::text($section);
+                if($section !== "" && $row + 1 < self::NAV_ROWS){
+                    $items[self::SLOT_SECTION + $row++] = self::text($section);
+                }
             }
+            if($row >= self::NAV_ROWS){
+                break;
+            }
+            $items[self::SLOT_TAB + $row] = self::stack(self::icon($tab->icon, $tab->id === $selected ? $name . self::SELECTED : $name));
+            $actions[self::SLOT_TAB + $row] = $choose($tab);
+            ++$row;
         }
         $items[self::SLOT_TITLE] = self::text($title);
         $items[self::SLOT_BANNER] = self::text($page->banner);
@@ -67,8 +74,8 @@ final class Layout{
         if($page->primary !== null){
             self::button($items, $actions, self::SLOT_PRIMARY, $page->primary, false);
         }
-        foreach($page->rows as $i => $row){
-            self::button($items, $actions, self::SLOT_ROW + $i, $row, true);
+        foreach($page->rows as $i => $button){
+            self::button($items, $actions, self::SLOT_ROW + $i, $button, true);
         }
 
         $contents = [];

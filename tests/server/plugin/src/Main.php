@@ -224,14 +224,14 @@ final class Main extends PluginBase{
             [new \kim\present\oremenu\page\Tab("b", "B", "book", "S", page: $page), "B", "S"]
         ], "b", new \kim\present\oremenu\page\Page("H", "Body", [new \kim\present\oremenu\page\Button("Row", "emerald", $noop)]), static fn($tab) => $noop);
         $Layout = \kim\present\oremenu\window\Layout::class;
-        $this->checks["menu: slots of a window"] = $inventory->getItem($Layout::SLOT_TAB)->getCustomName() === "A"
-            && $inventory->getItem($Layout::SLOT_TAB_SELECTED + 1)->getCustomName() === "B"
-            && $inventory->getItem($Layout::SLOT_SECTION)->getCustomName() === "S"
+        $this->checks["menu: slots of a window"] = $inventory->getItem($Layout::SLOT_SECTION)->getCustomName() === "S"
+            && $inventory->getItem($Layout::SLOT_TAB + 1)->getCustomName() === "A"
+            && $inventory->getItem($Layout::SLOT_TAB + 2)->getCustomName() === "B" . $Layout::SELECTED
             && $inventory->getItem($Layout::SLOT_SECTION + 1)->isNull()
             && $inventory->getItem($Layout::SLOT_BODY)->getCustomName() === "Body"
             && $inventory->getItem($Layout::SLOT_ROW)->getCustomName() === "Row"
             && $inventory->getItem($Layout::SLOT_ROW)->getCount() > 1
-            && isset($inventory->actions[$Layout::SLOT_ROW], $inventory->actions[$Layout::SLOT_TAB]);
+            && isset($inventory->actions[$Layout::SLOT_ROW], $inventory->actions[$Layout::SLOT_TAB + 1]);
     }
 
     /**

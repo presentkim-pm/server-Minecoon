@@ -16,7 +16,7 @@ use function array_values;
 /** What the content side of the window shows: empty texts are hidden */
 final readonly class Page{
     /** Rows shown by the window */
-    public const int MAX_ROWS = 8;
+    public const int MAX_ROWS = 6;
 
     /** @var list<Button> */
     public array $rows;

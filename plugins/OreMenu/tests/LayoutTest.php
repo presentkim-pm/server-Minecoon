@@ -67,12 +67,13 @@ final class LayoutTest extends TestCase{
         foreach($inventory->getContents() as $slot => $item){
             $names[$slot] = $item->getCustomName();
         }
+        // the navigation is compact: a section heading takes a row before its first tab
         $expected = [
-            Layout::SLOT_TAB => "Island",
-            Layout::SLOT_TAB + 2 => "Help",
             Layout::SLOT_SECTION => "Mine",
-            Layout::SLOT_SECTION + 2 => "Help",
-            Layout::SLOT_TAB_SELECTED + 1 => "Shop",
+            Layout::SLOT_TAB + 1 => "Island",
+            Layout::SLOT_TAB + 2 => "Shop" . Layout::SELECTED,
+            Layout::SLOT_SECTION + 3 => "Help",
+            Layout::SLOT_TAB + 4 => "Help",
             Layout::SLOT_TITLE => "Title",
             Layout::SLOT_BANNER => "Sold",
             Layout::SLOT_HEADING => "Heading",
@@ -85,9 +86,9 @@ final class LayoutTest extends TestCase{
         self::assertSame($expected, $names);
         // the tabs, the row with an action and the primary button can be pressed; the row without one cannot
         $pressable = array_keys($inventory->actions);
-        self::assertEqualsCanonicalizing([0, 2, Layout::SLOT_TAB_SELECTED + 1, Layout::SLOT_PRIMARY, Layout::SLOT_ROW], $pressable);
+        self::assertEqualsCanonicalizing([1, 2, 4, Layout::SLOT_PRIMARY, Layout::SLOT_ROW], $pressable);
         // buttons are full stacks: a press drops one item and the slot stays
         self::assertGreaterThan(1, $inventory->getItem(Layout::SLOT_ROW)->getCount());
-        self::assertGreaterThan(1, $inventory->getItem(Layout::SLOT_TAB)->getCount());
+        self::assertGreaterThan(1, $inventory->getItem(Layout::SLOT_TAB + 1)->getCount());
     }
 }

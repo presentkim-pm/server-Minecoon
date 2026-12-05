@@ -115,7 +115,7 @@ final class IslandCommand extends BaseCommand{
         }
         $owner = $sender->getUniqueId()->toString();
         if($this->plugin->getIslands()->get($owner) === null){
-            $sender->sendMessage($this->plugin->translate("island.opening", [], $sender));
+            $sender->sendTip($this->plugin->translate("island.opening", [], $sender));
         }
         Await::f2c(function() use ($sender, $owner) : \Generator{
             try{
@@ -133,7 +133,6 @@ final class IslandCommand extends BaseCommand{
             }
             $opened->island->setOwnerName($sender->getName());
             $sender->teleport(Position::fromObject(IslandWorlds::getSpawn(), $opened->world));
-            $sender->sendMessage($this->plugin->translate("island.welcome", [], $sender));
             $report = $this->plugin->takeOfflineReport($owner);
             if($report !== null){
                 $produced = [];
@@ -142,16 +141,18 @@ final class IslandCommand extends BaseCommand{
                 }
                 $hours = intdiv($report->seconds, 3600);
                 $minutes = (string) intdiv($report->seconds % 3600, 60);
-                $sender->sendMessage($this->plugin->translate("island.offline", [
+                $message = $this->plugin->translate("island.offline", [
                     $hours > 0
                         ? $this->plugin->translate("time.hoursMinutes", [(string) $hours, $minutes], $sender)
                         : $this->plugin->translate("time.minutes", [$minutes], $sender),
                     implode(", ", $produced),
                     (string) (int) round($report->efficiency * 100)
-                ], $sender));
+                ], $sender);
                 if(!$report->sold->isZero()){
-                    $sender->sendMessage($this->plugin->translate("island.offline.sold", [$report->sold->format()], $sender));
+                    $message .= " · " . $this->plugin->translate("island.offline.sold", [$report->sold->format()], $sender);
                 }
+                // one line in the chat: what the island did while nobody was there
+                $sender->sendMessage($message);
             }
             if($opened->island->getOwner() === $owner){
                 $this->plugin->getTutorial()->reach($opened->island, TutorialStep::CREATED, $sender);
