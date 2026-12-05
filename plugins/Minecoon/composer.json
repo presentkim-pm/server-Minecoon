@@ -7,6 +7,13 @@
     {
       "type": "vcs",
       "url": "https://github.com/presentkim-pm/PhaseWorld"
+    },
+    {
+      "type": "path",
+      "url": "../OreMenu",
+      "options": {
+        "symlink": true
+      }
     }
   ],
   "require": {
@@ -26,6 +33,7 @@
     "phpstan/phpstan-phpunit": "^2.0",
     "phpstan/phpstan-strict-rules": "^2.0",
     "phpunit/phpunit": "^12.0",
+    "presentkim/ore-menu": "*@dev",
     "presentkim/phaseworld": "^3.0",
     "symfony/yaml": "^7.3"
   },

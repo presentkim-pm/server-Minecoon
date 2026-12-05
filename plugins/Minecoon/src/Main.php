@@ -24,10 +24,13 @@ use kim\present\minecoon\command\IslandCommand;
 use kim\present\minecoon\config\Settings;
 use kim\present\minecoon\database\Migrations;
 use kim\present\minecoon\database\Tables;
+use kim\present\minecoon\hud\Goal;
+use kim\present\minecoon\hud\IslandHud;
 use kim\present\minecoon\island\Island;
 use kim\present\minecoon\island\IslandListener;
 use kim\present\minecoon\island\IslandManager;
 use kim\present\minecoon\island\IslandRepository;
+use kim\present\minecoon\menu\GameMenu;
 use kim\present\minecoon\node\NodeConfig;
 use kim\present\minecoon\node\NodeForm;
 use kim\present\minecoon\node\NodeTree;
@@ -71,6 +74,8 @@ final class Main extends PluginBase implements TranslatorHolder{
     private Prestige $prestige;
     private IslandRepository $islandRepository;
     private NodeForm $nodeForm;
+    private IslandHud $hud;
+    private IslandCommand $command;
     private Tutorial $tutorial;
     private OfflineProgress $offline;
     /** @var array<string, OfflineReport> owner uuid => what the island made while closed, until shown */
@@ -198,10 +203,17 @@ final class Main extends PluginBase implements TranslatorHolder{
     private function start(PhaseWorld $phaseWorld, CommandConfigData $command) : void{
         $this->getServer()->getPluginManager()->registerEvents(new IslandListener($this), $this);
         $this->getServer()->getPluginManager()->registerEvents(new HarvestListener($this, $this->islands, $this->production), $this);
+        $this->hud = new IslandHud($this);
+        $this->getServer()->getPluginManager()->registerEvents($this->hud, $this);
         $this->getScheduler()->scheduleRepeatingTask(new ProductionTicker($this, $this->production), ProductionTicker::PERIOD);
 
         CompletionRegistry::getInstance()->activate($this);
-        $this->getServer()->getCommandMap()->register($this->getName(), new IslandCommand($this, $command));
+        $this->command = new IslandCommand($this, $command);
+        $this->getServer()->getCommandMap()->register($this->getName(), $this->command);
+        $menu = $this->getServer()->getPluginManager()->getPlugin(GameMenu::PLUGIN);
+        if($menu !== null && $menu->isEnabled()){
+            GameMenu::register($this, $menu);
+        }
 
         $phaseWorld->addInstancePreCloseHook(function(World $world, string $instanceName, InstanceCloseReason $reason) : void{
             Await::f2c(function() use ($world) : Generator{
@@ -323,6 +335,38 @@ final class Main extends PluginBase implements TranslatorHolder{
     }
 
     /** The name of a facility in the language of the sender: `facility.<id>` of the locale files, or the id itself. */
+    public function getHud() : IslandHud{
+        return $this->hud;
+    }
+
+    /** The command, whose actions the menu runs too */
+    public function getIslandCommand() : IslandCommand{
+        return $this->command;
+    }
+
+    /** What the players of the island should do next */
+    public function getGoal(Island $island) : Goal{
+        return Goal::of($island, $this->nodeTree, $this->production, $this->prestige);
+    }
+
+    public function goalText(Goal $goal, ?CommandSender $sender = null) : string{
+        $subject = match($goal->kind){
+            Goal::NODE, Goal::GATE => $this->nodeName($goal->subject, $sender),
+            Goal::FIRST_FACILITY, Goal::FACILITY => $this->facilityName($goal->subject, $sender),
+            default => ""
+        };
+        return $this->translate("goal." . $goal->kind, [$subject], $sender);
+    }
+
+    /** The progress towards the goal ("coins 12 / 50"), empty for a goal without one */
+    public function goalProgress(Goal $goal, ?CommandSender $sender = null) : string{
+        if($goal->have === null || $goal->target === null){
+            return "";
+        }
+        $key = $goal->kind === Goal::GATE || $goal->kind === Goal::EARN ? "goal.progress.earned" : "goal.progress.coin";
+        return $this->translate($key, [$goal->have->floor()->format(), $goal->target->format()], $sender);
+    }
+
     public function facilityName(string $facility, ?CommandSender $sender = null) : string{
         $name = $this->translate("facility.$facility", [], $sender);
         return $name === "facility.$facility" ? $facility : $name;

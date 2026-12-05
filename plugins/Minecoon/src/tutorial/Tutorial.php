@@ -17,10 +17,10 @@ use pocketmine\scheduler\ClosureTask;
 
 /**
  * Leads a new owner through the first loop of the game: open the island, sell, buy a facility, buy a node. Each step
- * is reached once, in order; its hint (a title and a chat message) tells what to do next.
+ * is reached once, in order; its title cheers, and the sidebar (Goal) tells what to do next.
  */
 final class Tutorial{
-    /** The hint follows the message of the action that reached the step */
+    /** The title follows the message of the action that reached the step */
     private const int HINT_DELAY = 20;
     /** Ticks after the join before the welcome: the client is still loading the world at the join */
     private const int WELCOME_DELAY = 80;
@@ -31,7 +31,7 @@ final class Tutorial{
     ){}
 
     /**
-     * Marks the step as reached if it is the next one of the island, and shows its hint to the player who did it.
+     * Marks the step as reached if it is the next one of the island, and shows its title to the player who did it.
      *
      * @return bool whether the step was reached now
      */
@@ -77,7 +77,6 @@ final class Tutorial{
                 100,
                 20
             );
-            $player->sendMessage($this->plugin->translate("tutorial.welcome.message", [], $player));
         }), self::WELCOME_DELAY);
     }
 
@@ -87,6 +86,5 @@ final class Tutorial{
             $this->plugin->translate("$key.title", [], $player),
             $this->plugin->translate("$key.subtitle", [], $player)
         );
-        $player->sendMessage($this->plugin->translate("$key.message", [], $player));
     }
 }
