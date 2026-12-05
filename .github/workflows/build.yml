@@ -31,7 +31,8 @@ jobs:
       - name: Find projects
         id: find
         run: |
-          matrix=$(find plugins libs -mindepth 2 -maxdepth 2 -name composer.json -printf '%h\n' 2>/dev/null \
+          # libs/ may be missing: its libraries move to their own repositories
+          matrix=$({ find plugins libs -mindepth 2 -maxdepth 2 -name composer.json -printf '%h\n' 2>/dev/null || true; } \
             | sort | jq -R -s -c 'split("\n") | map(select(length > 0))')
           echo "Projects: $matrix"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e02da1857fada64ba82833d69adf87f8",
+    "content-hash": "b73fdd8b877d72b7db333ad4c1861a26",
     "packages": [
         {
             "name": "adhocore/json-comment",
@@ -923,10 +923,16 @@
         {
             "name": "presentkim/big-number",
             "version": "0.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/presentkim-pm/big-number.git",
+                "reference": "e35b2a978eee919429792c3cd91709d7d0836c32"
+            },
             "dist": {
-                "type": "path",
-                "url": "../../libs/big-number",
-                "reference": "56fd42d8e86f12c3bb8adf5117618c138710e8a7"
+                "type": "zip",
+                "url": "https://api.github.com/repos/presentkim-pm/big-number/zipball/e35b2a978eee919429792c3cd91709d7d0836c32",
+                "reference": "e35b2a978eee919429792c3cd91709d7d0836c32",
+                "shasum": ""
             },
             "require": {
                 "php": "^8.4"
@@ -940,30 +946,19 @@
             "type": "library",
             "autoload": {
                 "psr-4": {
-                    "kim\\present\\bignumber\\": "src/"
+                    "kim\\present\\bignumber\\": "src/kim/present/bignumber/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "kim\\present\\bignumber\\tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "test": [
-                    "phpunit"
-                ],
-                "analyse": [
-                    "phpstan analyse --no-progress"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
             "description": "Immutable mantissa/exponent number for incremental games: values far beyond the PHP integer range",
-            "transport-options": {
-                "symlink": false,
-                "relative": true
-            }
+            "support": {
+                "issues": "https://github.com/presentkim-pm/big-number/issues",
+                "source": "https://github.com/presentkim-pm/big-number/tree/0.1.0"
+            },
+            "time": "2026-12-05T00:37:31+00:00"
         },
         {
             "name": "presentkim/config-reader",
