@@ -15,6 +15,8 @@ plugins/<Plugin>/   PocketMine 플러그인. 각자 composer.json · composer.lo
 libs/<library>/     Composer 라이브러리(지금은 없음). 플러그인이 path 저장소로 참조하고, 빌드 때 phar에 셰이딩되어 들어감.
                     형태가 잡히면 별도 저장소로 옮김(예: presentkim-pm/big-number)
 .github/workflows/  plugins/·libs/ 아래 프로젝트를 자동으로 찾아 테스트하고 플러그인 phar를 빌드
+pack/               서버팩 zip에 들어가는 파일(common/, linux/, windows/)
+tools/              PhaseWorld 빌드, 서버팩 zip 빌드 스크립트
 ```
 
 | 프로젝트 | 설명 |
@@ -46,10 +48,21 @@ GitHub Actions:
 
 | 워크플로 | 트리거 | 하는 일 |
 |---|---|---|
-| `ci.yml` | `main` 푸시, PR | 모든 프로젝트의 PHPStan·PHPUnit, 플러그인 phar 빌드(아티팩트), 실서버 테스트(`tests/server/run.sh`) |
-| `release.yml` | 태그 푸시 | 위와 같고, phar를 그 태그의 GitHub 릴리스에 첨부 |
+| `ci.yml` | `main` 푸시, PR | 모든 프로젝트의 PHPStan·PHPUnit, 플러그인 phar 빌드(아티팩트), 실서버 테스트(`tests/server/run.sh`), 서버팩 zip 빌드와 기동 확인 |
+| `release.yml` | 태그 푸시 | 위와 같고, 서버팩 zip과 phar를 그 태그의 GitHub 릴리스에 첨부 |
 
-서버팩 zip(PHP 바이너리 + PMMP 포함, 리눅스·윈도우)은 M4에서 추가합니다.
+## 서버팩
+
+`Server pack` 잡이 리눅스·윈도우용 zip을 만듭니다(CI 아티팩트 `server-pack`, 태그를 푸시하면 그 릴리스에 첨부).
+zip 하나에 PHP 8.4 바이너리(pmmp/PHP-Binaries), axolotl-pm/PocketMine-MP, Minecoon·PhaseWorld phar, 시작 스크립트,
+기본 `server.properties`(한국어, 포트 19132)가 들어 있습니다. 서버 운영자용 안내는 [`pack/common/README.txt`](pack/common/README.txt)입니다.
+
+```sh
+tools/phaseworld.sh php .releases                  # PhaseWorld phar 빌드
+tools/build-pack.sh linux   .releases .packs       # -> .packs/Minecoon-<version>-linux-x64.zip
+tools/build-pack.sh windows .releases .packs       # -> .packs/Minecoon-<version>-windows-x64.zip
+tests/pack/run.sh .packs/Minecoon-*-linux-x64.zip  # 압축을 풀고 start.sh로 켰다가 끄는 확인
+```
 
 ## 라이선스
 
