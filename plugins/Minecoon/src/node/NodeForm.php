@@ -97,6 +97,9 @@ final readonly class NodeForm{
 
     public function buy(OpenIsland $opened, NodeDefinition $node, Player $player) : string{
         $island = $opened->island;
+        if(!$island->getRole($player->getUniqueId()->toString())->canManage()){
+            return $this->plugin->translate("island.noPermission", [], $player);
+        }
         $name = $this->plugin->nodeName($node->id, $player);
         $cost = $this->tree->getNextCost($island, $node)->format();
         return match($this->tree->buy($island, $node->id)){

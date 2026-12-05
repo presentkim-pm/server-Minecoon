@@ -14,12 +14,15 @@ use kim\present\minecoon\database\Tables;
 use kim\present\minecoon\island\Currencies;
 use kim\present\minecoon\island\FacilityState;
 use kim\present\minecoon\island\Island;
+use kim\present\minecoon\island\IslandMember;
 use kim\present\minecoon\island\IslandRepository;
+use kim\present\minecoon\island\IslandRole;
 use kim\present\minecoon\island\RankEntry;
 use kim\present\minecoon\island\RankingKind;
 use kim\present\minecoon\tests\GeneratorRunner;
 use PHPUnit\Framework\TestCase;
 
+use function array_keys;
 use function array_map;
 
 /** Runs the repository on an in-memory SQLite database, synchronously (libdb's direct executor). */
@@ -40,7 +43,7 @@ final class IslandRepositoryTest extends TestCase{
 
     public function testMigrationsAreIdempotent() : void{
         $tables = new Tables();
-        self::assertSame(3, self::await($this->db->migrate(Migrations::OWNER, Migrations::steps($tables))));
+        self::assertSame(5, self::await($this->db->migrate(Migrations::OWNER, Migrations::steps($tables))));
     }
 
     public function testRankingColumnsAreAddedToAnOldDatabase() : void{
@@ -54,11 +57,12 @@ final class IslandRepositoryTest extends TestCase{
                     . "created_at BIGINT NOT NULL, saved_at BIGINT NOT NULL, prestige INTEGER NOT NULL DEFAULT 0)")->run();
                 yield from $tx->raw("INSERT INTO islands (owner, created_at, saved_at) VALUES ('old', 1, 1)")->run();
             }]));
-            self::assertSame(3, self::await($db->migrate(Migrations::OWNER, Migrations::steps($tables))));
+            self::assertSame(5, self::await($db->migrate(Migrations::OWNER, Migrations::steps($tables))));
 
             $old = self::await((new IslandRepository($db, $tables))->load("old"));
             self::assertInstanceOf(Island::class, $old);
             self::assertSame("", $old->getOwnerName());
+            self::assertFalse($old->isPublic());
         }finally{
             $db->close();
         }
@@ -94,6 +98,32 @@ final class IslandRepositoryTest extends TestCase{
             $entries[] = $entry;
         }
         return $entries;
+    }
+
+    public function testMembersAndPublic() : void{
+        $island = self::await($this->repository->create("owner-m"));
+        self::assertInstanceOf(Island::class, $island);
+        $island->setOwnerName("Owner");
+        $island->setPublic(true);
+        $island->setMember(new IslandMember("player-1", "One", IslandRole::MEMBER, 10));
+        $island->setMember(new IslandMember("player-2", "Two", IslandRole::MANAGER, 20));
+        self::await($this->repository->save([$island]));
+
+        $loaded = self::await($this->repository->load("owner-m"));
+        self::assertInstanceOf(Island::class, $loaded);
+        self::assertTrue($loaded->isPublic());
+        self::assertEquals($island->getMembers(), $loaded->getMembers());
+        self::assertSame(IslandRole::OWNER, $loaded->getRole("owner-m"));
+        self::assertSame(IslandRole::MANAGER, $loaded->getRole("player-2"));
+        self::assertSame(IslandRole::VISITOR, $loaded->getRole("stranger"));
+        self::assertSame("owner-m", self::await($this->repository->findOwnerByName("Owner")));
+        self::assertNull(self::await($this->repository->findOwnerByName("Nobody")));
+
+        $loaded->removeMember("player-1");
+        self::await($this->repository->save([$loaded]));
+        $again = self::await($this->repository->load("owner-m"));
+        self::assertInstanceOf(Island::class, $again);
+        self::assertSame(["player-2"], array_keys($again->getMembers()));
     }
 
     public function testUnknownOwnerHasNoIsland() : void{

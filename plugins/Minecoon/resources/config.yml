@@ -63,6 +63,38 @@ command:
       name: ranking
       aliases: ["순위"]
       permission: "true"
+    invite:
+      name: invite
+      aliases: ["초대"]
+      permission: "true"
+    kick:
+      name: kick
+      aliases: ["추방"]
+      permission: "true"
+    promote:
+      name: promote
+      aliases: ["승급"]
+      permission: "true"
+    demote:
+      name: demote
+      aliases: ["강등"]
+      permission: "true"
+    visit:
+      name: visit
+      aliases: ["방문"]
+      permission: "true"
+    members:
+      name: members
+      aliases: ["구성원"]
+      permission: "true"
+    public:
+      name: public
+      aliases: ["공개"]
+      permission: "true"
+    list:
+      name: list
+      aliases: ["목록"]
+      permission: "true"
     help:
       name: help
       aliases: ["도움말", "?"]

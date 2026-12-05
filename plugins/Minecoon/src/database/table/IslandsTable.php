@@ -29,6 +29,8 @@ final class IslandsTable extends Table{
     public readonly Column $score;
     /** @var Column<string> name of the owner when the island was last saved, for the ranking */
     public readonly Column $ownerName;
+    /** @var Column<bool> anyone may visit the island while it is open */
+    public readonly Column $public;
 
     public function __construct(){
         parent::__construct("islands");
@@ -39,5 +41,6 @@ final class IslandsTable extends Table{
         $this->prestige = $this->integer("prestige")->default(0);
         $this->score = $this->double("score")->default(0.0);
         $this->ownerName = $this->varchar("owner_name", 32)->default("");
+        $this->public = $this->bool("is_public")->default(false);
     }
 }

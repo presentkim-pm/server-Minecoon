@@ -12,6 +12,7 @@ namespace kim\present\minecoon\database;
 
 use kim\present\minecoon\database\table\FacilitiesTable;
 use kim\present\minecoon\database\table\IslandsTable;
+use kim\present\minecoon\database\table\MembersTable;
 use kim\present\minecoon\database\table\NodesTable;
 use kim\present\minecoon\database\table\WalletsTable;
 
@@ -21,11 +22,13 @@ final readonly class Tables{
     public WalletsTable $wallets;
     public NodesTable $nodes;
     public FacilitiesTable $facilities;
+    public MembersTable $members;
 
     public function __construct(){
         $this->islands = new IslandsTable();
         $this->wallets = new WalletsTable($this->islands);
         $this->nodes = new NodesTable($this->islands);
         $this->facilities = new FacilitiesTable($this->islands);
+        $this->members = new MembersTable($this->islands);
     }
 }

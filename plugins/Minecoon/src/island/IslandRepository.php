@@ -18,6 +18,7 @@ use kim\present\libdb\query\InsertRow;
 use kim\present\libdb\Transaction;
 use kim\present\minecoon\database\Tables;
 
+use function array_values;
 use function time;
 
 /** Reads and writes islands. Every method is an await-generator generator. */
@@ -44,7 +45,8 @@ final readonly class IslandRepository{
             $row->get($t->islands->createdAt),
             $row->get($t->islands->savedAt),
             $row->get($t->islands->prestige),
-            $row->get($t->islands->ownerName)
+            $row->get($t->islands->ownerName),
+            $row->get($t->islands->public)
         );
         $id = $island->getId();
 
@@ -63,6 +65,14 @@ final readonly class IslandRepository{
                 $facility->get($t->facilities->facility),
                 new FacilityState($facility->get($t->facilities->count), $facility->get($t->facilities->level))
             );
+        }
+        foreach(yield from $this->database->select($t->members)->where($t->members->islandId->eq($id))->fetchAll() as $member){
+            $island->setMember(new IslandMember(
+                $member->get($t->members->player),
+                $member->get($t->members->name),
+                $member->get($t->members->role),
+                $member->get($t->members->addedAt)
+            ));
         }
         $island->markSaved($island->getSavedAt());
         return $island;
@@ -83,6 +93,7 @@ final readonly class IslandRepository{
             ->set($t->prestige, 0)
             ->set($t->score, 0.0)
             ->set($t->ownerName, "")
+            ->set($t->public, false)
             ->insertId();
         return new Island($id, $owner, $now, $now);
     }
@@ -118,6 +129,7 @@ final readonly class IslandRepository{
             ->set($t->islands->prestige, $island->getPrestige())
             ->set($t->islands->score, self::score($island))
             ->set($t->islands->ownerName, $island->getOwnerName())
+            ->set($t->islands->public, $island->isPublic())
             ->where($t->islands->id->eq($id))
             ->execute();
 
@@ -132,6 +144,15 @@ final readonly class IslandRepository{
         yield from $tx->batchInsert($t->nodes, self::pairs($island->getNodes()), /** @param array{string, int} $pair */ static function(InsertRow $row, array $pair) use ($t, $id) : void{
             [$node, $level] = $pair;
             $row->set($t->nodes->islandId, $id)->set($t->nodes->node, $node)->set($t->nodes->level, $level);
+        })->execute();
+
+        yield from $tx->delete($t->members)->where($t->members->islandId->eq($id))->execute();
+        yield from $tx->batchInsert($t->members, array_values($island->getMembers()), static function(InsertRow $row, IslandMember $member) use ($t, $id) : void{
+            $row->set($t->members->islandId, $id)
+                ->set($t->members->player, $member->player)
+                ->set($t->members->name, $member->name)
+                ->set($t->members->role, $member->role)
+                ->set($t->members->addedAt, $member->addedAt);
         })->execute();
 
         yield from $tx->delete($t->facilities)->where($t->facilities->islandId->eq($id))->execute();
@@ -156,6 +177,18 @@ final readonly class IslandRepository{
             $pairs[] = [(string) $key, $value];
         }
         return $pairs;
+    }
+
+    /**
+     * The owner (uuid) of the island whose owner had this name when it was last saved, null if there is none. Names
+     * are compared as they were saved.
+     *
+     * @return Generator<mixed, mixed, mixed, string|null>
+     */
+    public function findOwnerByName(string $name) : Generator{
+        $t = $this->tables->islands;
+        $row = yield from $this->database->select($t, $t->owner)->where($t->ownerName->eq($name))->fetchOne();
+        return $row?->get($t->owner);
     }
 
     /** log10(1 + coins earned in every run), which keeps the order of the amounts in a plain number column */

@@ -15,6 +15,8 @@ use Closure;
 use Generator;
 use kim\present\minecoon\libs\SOFe\AwaitGenerator\Await;
 use kim\present\minecoon\island\Currencies;
+use kim\present\minecoon\island\IslandMember;
+use kim\present\minecoon\island\IslandRole;
 use kim\present\minecoon\island\RankingKind;
 use kim\present\minecoon\Main as Minecoon;
 use kim\present\minecoon\world\IslandGenerator;
@@ -27,6 +29,7 @@ use Throwable;
 
 final class Main extends PluginBase{
     private const string OWNER = "00000000-0000-4000-8000-00000000c0de";
+    private const string MEMBER = "00000000-0000-4000-8000-00000000beef";
     /** uuid of plugins/Minecoon/resources/pack/manifest.json */
     private const string PACK_UUID = "2b80c551-9141-4a2e-bd72-d99893a0d68f";
 
@@ -102,6 +105,9 @@ final class Main extends PluginBase{
         $this->checks["reopen: facilities were saved"] = $again->island->getFacility("oak_lumber")->count === 1;
         $this->checks["reopen: new world"] = $again->world !== $opened->world;
 
+        $again->island->setPublic(true);
+        $again->island->setMember(new IslandMember(self::MEMBER, "Member", IslandRole::MANAGER, 1));
+
         $prestige = $minecoon->getPrestige();
         $again->island->add(Currencies::EARNED, $prestige->getConfig()->requirement * 4);
         $seeds = $prestige->rebirth($again->island);
@@ -114,6 +120,8 @@ final class Main extends PluginBase{
         $this->checks["rebirth: saved"] = $third->island->getPrestige() === 1
             && $third->island->get(Currencies::SEED)->equals(2)
             && $third->island->getNodeLevel("mining") === 0;
+        $this->checks["members: saved"] = $third->island->isPublic()
+            && $third->island->getRole(self::MEMBER) === IslandRole::MANAGER;
         yield from $islands->close(self::OWNER);
 
         $top = yield from $minecoon->getIslandRepository()->top(RankingKind::PRESTIGE, 5);
