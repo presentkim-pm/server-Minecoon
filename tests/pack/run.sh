@@ -15,7 +15,8 @@ DIR="$(ls -d "$WORK"/Minecoon-*)"
 LOG="$WORK/server.log"
 mkfifo "$WORK/console"
 
-"$DIR/start.sh" --disable-ansi < "$WORK/console" > "$LOG" 2>&1 &
+# English log, whatever server.properties says, for the checks below
+"$DIR/start.sh" --disable-ansi --language=eng < "$WORK/console" > "$LOG" 2>&1 &
 SERVER=$!
 exec 3> "$WORK/console"
 
@@ -27,6 +28,8 @@ for _ in $(seq 1 "$TIMEOUT"); do
 done
 if [ "$up" == "yes" ]; then
     echo stop >&3
+else
+    pkill -TERM -P "$SERVER" 2> /dev/null || true
 fi
 code=0
 timeout 60 tail --pid="$SERVER" -f /dev/null || code=$?
