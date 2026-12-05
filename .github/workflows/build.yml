@@ -195,6 +195,7 @@ jobs:
           name: server-pack
           path: .packs/*.zip
           if-no-files-found: error
+          include-hidden-files: true
 
   release:
     needs: [ project, server, pack ]
