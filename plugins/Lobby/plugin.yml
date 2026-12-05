@@ -1,0 +1,16 @@
+---
+name: Lobby
+main: kim\present\lobby\Main
+src-namespace-prefix: kim\present\lobby
+version: "0.1.0"
+api: [ 5.51.0 ]
+# STARTUP: the generator must be registered before the default world is generated
+load: STARTUP
+author: PresentKim
+description: A protected lobby on a platform in the void, where every player arrives
+website: https://github.com/presentkim-pm/server-Minecoon
+permissions:
+  lobby.build:
+    description: Break and place blocks, and be hurt, in the lobby
+    default: op
+...

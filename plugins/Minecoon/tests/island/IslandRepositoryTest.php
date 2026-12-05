@@ -20,6 +20,7 @@ use kim\present\minecoon\island\IslandRole;
 use kim\present\minecoon\island\RankEntry;
 use kim\present\minecoon\island\RankingKind;
 use kim\present\minecoon\tests\GeneratorRunner;
+use kim\present\minecoon\tutorial\TutorialStep;
 use PHPUnit\Framework\TestCase;
 
 use function array_keys;
@@ -43,7 +44,7 @@ final class IslandRepositoryTest extends TestCase{
 
     public function testMigrationsAreIdempotent() : void{
         $tables = new Tables();
-        self::assertSame(5, self::await($this->db->migrate(Migrations::OWNER, Migrations::steps($tables))));
+        self::assertSame(6, self::await($this->db->migrate(Migrations::OWNER, Migrations::steps($tables))));
     }
 
     public function testRankingColumnsAreAddedToAnOldDatabase() : void{
@@ -57,12 +58,17 @@ final class IslandRepositoryTest extends TestCase{
                     . "created_at BIGINT NOT NULL, saved_at BIGINT NOT NULL, prestige INTEGER NOT NULL DEFAULT 0)")->run();
                 yield from $tx->raw("INSERT INTO islands (owner, created_at, saved_at) VALUES ('old', 1, 1)")->run();
             }]));
-            self::assertSame(5, self::await($db->migrate(Migrations::OWNER, Migrations::steps($tables))));
+            self::assertSame(6, self::await($db->migrate(Migrations::OWNER, Migrations::steps($tables))));
 
             $old = self::await((new IslandRepository($db, $tables))->load("old"));
             self::assertInstanceOf(Island::class, $old);
             self::assertSame("", $old->getOwnerName());
             self::assertFalse($old->isPublic());
+            self::assertSame(TutorialStep::last()->value, $old->getTutorial(), "an old island skips the tutorial");
+
+            $new = self::await((new IslandRepository($db, $tables))->create("new"));
+            self::assertInstanceOf(Island::class, $new);
+            self::assertSame(0, $new->getTutorial(), "a new island starts it");
         }finally{
             $db->close();
         }
@@ -147,6 +153,7 @@ final class IslandRepositoryTest extends TestCase{
         $island->setNodeLevel("clearing", 1);
         $island->setNodeLevel("oak_speed", 3);
         $island->setFacility("lumber_oak", new FacilityState(2, 4));
+        $island->setTutorial(TutorialStep::SOLD->value);
         self::assertTrue($island->isDirty());
 
         self::await($this->repository->save([$island]));
@@ -159,6 +166,7 @@ final class IslandRepositoryTest extends TestCase{
         self::assertTrue($loaded->get("oak_log")->equals(12));
         self::assertSame(["clearing" => 1, "oak_speed" => 3], $loaded->getNodes());
         self::assertEquals(new FacilityState(2, 4), $loaded->getFacility("lumber_oak"));
+        self::assertSame(TutorialStep::SOLD->value, $loaded->getTutorial());
         self::assertFalse($loaded->isDirty());
     }
 

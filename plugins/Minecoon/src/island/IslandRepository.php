@@ -48,7 +48,8 @@ final readonly class IslandRepository{
             $row->get($t->islands->savedAt),
             $row->get($t->islands->prestige),
             $row->get($t->islands->ownerName),
-            $row->get($t->islands->public)
+            $row->get($t->islands->public),
+            $row->get($t->islands->tutorial)
         );
         $id = $island->getId();
 
@@ -96,6 +97,7 @@ final readonly class IslandRepository{
             ->set($t->score, 0.0)
             ->set($t->ownerName, "")
             ->set($t->public, false)
+            ->set($t->tutorial, 0)
             ->insertId();
         return new Island($id, $owner, $now, $now);
     }
@@ -132,6 +134,7 @@ final readonly class IslandRepository{
             ->set($t->islands->score, self::score($island))
             ->set($t->islands->ownerName, $island->getOwnerName())
             ->set($t->islands->public, $island->isPublic())
+            ->set($t->islands->tutorial, $island->getTutorial())
             ->where($t->islands->id->eq($id))
             ->execute();
 

@@ -27,6 +27,7 @@ use kim\present\minecoon\island\OpenIsland;
 use kim\present\minecoon\island\RankEntry;
 use kim\present\minecoon\island\RankingKind;
 use kim\present\minecoon\production\BuyResult;
+use kim\present\minecoon\tutorial\TutorialStep;
 use kim\present\minecoon\Main;
 use kim\present\minecoon\world\IslandWorlds;
 use pocketmine\command\CommandSender;
@@ -148,6 +149,9 @@ final class IslandCommand extends BaseCommand{
                     $sender->sendMessage($this->plugin->translate("island.offline.sold", [$report->sold->format()], $sender));
                 }
             }
+            if($opened->island->getOwner() === $owner){
+                $this->plugin->getTutorial()->reach($opened->island, TutorialStep::CREATED, $sender);
+            }
         });
         return true;
     }
@@ -216,6 +220,9 @@ final class IslandCommand extends BaseCommand{
         $sender->sendMessage($earned->isZero()
             ? $this->plugin->translate("production.sell.empty", [], $sender)
             : $this->plugin->translate("production.sell.done", [$earned->format(), $opened->island->get(Currencies::COIN)->format()], $sender));
+        if(!$earned->isZero()){
+            $this->plugin->getTutorial()->reach($opened->island, TutorialStep::SOLD, $sender);
+        }
         return true;
     }
 
@@ -272,7 +279,11 @@ final class IslandCommand extends BaseCommand{
         $facility = $production->getConfig()->facilities[$id] ?? null;
         $name = $this->plugin->facilityName($id, $sender);
         $cost = $facility !== null ? $production->getNextCost($opened->island, $facility)->format() : "";
-        $sender->sendMessage(match($production->buy($opened->island, $id)){
+        $result = $production->buy($opened->island, $id);
+        if($result === BuyResult::BOUGHT){
+            $this->plugin->getTutorial()->reach($opened->island, TutorialStep::FACILITY, $sender);
+        }
+        $sender->sendMessage(match($result){
             BuyResult::BOUGHT => $this->plugin->translate("production.buy.done", [
                 $name,
                 (string) $opened->island->getFacility($id)->count,

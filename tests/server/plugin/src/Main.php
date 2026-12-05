@@ -19,6 +19,7 @@ use kim\present\minecoon\island\IslandMember;
 use kim\present\minecoon\island\IslandRole;
 use kim\present\minecoon\island\RankingKind;
 use kim\present\minecoon\Main as Minecoon;
+use kim\present\minecoon\tutorial\TutorialStep;
 use kim\present\minecoon\world\IslandGenerator;
 use pocketmine\block\VanillaBlocks;
 use pocketmine\console\ConsoleCommandSender;
@@ -63,6 +64,7 @@ final class Main extends PluginBase{
 
     private function run(Minecoon $minecoon) : Generator{
         $this->checkCommands();
+        $this->checkLobby();
         $islands = $minecoon->getIslands();
 
         $opened = yield from $islands->open(self::OWNER);
@@ -81,6 +83,8 @@ final class Main extends PluginBase{
         $this->checks["generator: void outside"] = $opened->world->getBlockAt(20, $surface, 20)->hasSameTypeId(VanillaBlocks::AIR());
 
         $island = $opened->island;
+        $this->checks["tutorial: a new island starts it"] = $island->getTutorial() === 0;
+        $this->checks["tutorial: island made"] = $minecoon->getTutorial()->reach($island, TutorialStep::CREATED, null);
         $this->checks["production: starting lumber yard"] = $island->getFacility("oak_lumber")->count === 1;
         yield from $this->sleep(50); // 2.5 s: two or three production ticks
         $logs = $island->get(Currencies::resource("oak_log"));
@@ -106,6 +110,7 @@ final class Main extends PluginBase{
         $this->checks["reopen: nodes were saved"] = $again->island->getNodeLevel("mining") === 1;
         $this->checks["reopen: facilities were saved"] = $again->island->getFacility("oak_lumber")->count === 1;
         $this->checks["reopen: new world"] = $again->world !== $opened->world;
+        $this->checks["reopen: tutorial was saved"] = $again->island->getTutorial() === TutorialStep::CREATED->value;
 
         $again->island->setPublic(true);
         $again->island->setMember(new IslandMember(self::MEMBER, "Member", IslandRole::MANAGER, 1));
@@ -128,6 +133,24 @@ final class Main extends PluginBase{
 
         $top = yield from $minecoon->getIslandRepository()->top(RankingKind::PRESTIGE, 5);
         $this->checks["ranking: island listed"] = count($top) === 1 && $top[0]->owner === self::OWNER && $top[0]->prestige === 1;
+    }
+
+    /** The Lobby plugin made the default world with its generator (level-type=lobby) and moved its spawn to the platform */
+    private function checkLobby() : void{
+        $server = $this->getServer();
+        $lobby = $server->getPluginManager()->getPlugin("Lobby");
+        $this->checks["lobby: enabled"] = $lobby !== null && $lobby->isEnabled();
+        $world = $server->getWorldManager()->getDefaultWorld();
+        if($world === null){
+            $this->checks["lobby: default world"] = false;
+            return;
+        }
+        $this->checks["lobby: generator"] = $world->getProvider()->getWorldData()->getGenerator() === "lobby";
+        $spawn = $world->getSpawnLocation();
+        $this->checks["lobby: spawn on the platform"] = abs($spawn->x) < 2 && abs($spawn->z) < 2 && (int) $spawn->y === 65;
+        $world->loadChunk(0, 0);
+        $this->checks["lobby: platform"] = $world->getBlockAt(0, 64, 0)->hasSameTypeId(VanillaBlocks::GOLD())
+            && $world->getBlockAt(5, 64, 0)->hasSameTypeId(VanillaBlocks::QUARTZ());
     }
 
     /**

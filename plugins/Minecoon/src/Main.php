@@ -33,6 +33,7 @@ use kim\present\minecoon\node\NodeForm;
 use kim\present\minecoon\node\NodeTree;
 use kim\present\minecoon\prestige\Prestige;
 use kim\present\minecoon\prestige\PrestigeConfig;
+use kim\present\minecoon\tutorial\Tutorial;
 use kim\present\minecoon\production\HarvestListener;
 use kim\present\minecoon\production\OfflineProgress;
 use kim\present\minecoon\production\OfflineReport;
@@ -70,6 +71,7 @@ final class Main extends PluginBase implements TranslatorHolder{
     private Prestige $prestige;
     private IslandRepository $islandRepository;
     private NodeForm $nodeForm;
+    private Tutorial $tutorial;
     private OfflineProgress $offline;
     /** @var array<string, OfflineReport> owner uuid => what the island made while closed, until shown */
     private array $offlineReports = [];
@@ -107,6 +109,7 @@ final class Main extends PluginBase implements TranslatorHolder{
         $facilities = array_keys($productionConfig->facilities);
         $this->nodeTree = new NodeTree(NodeConfig::load($nodeReader, $facilities)
             ->with(NodeConfig::load($seedReader, $facilities, permanent: true), $seedReader));
+        $this->tutorial = new Tutorial($this, $this->settings->tutorial);
         $this->nodeForm = new NodeForm($this, $this->nodeTree);
         $this->production = new Production($productionConfig, $this->nodeTree);
         $this->offline = new OfflineProgress($this->production, $this->nodeTree);
@@ -295,6 +298,10 @@ final class Main extends PluginBase implements TranslatorHolder{
 
     public function getNodeForm() : NodeForm{
         return $this->nodeForm;
+    }
+
+    public function getTutorial() : Tutorial{
+        return $this->tutorial;
     }
 
     /** The name of a node in the language of the sender: `node.<id>` of the locale files, or the id itself. */
