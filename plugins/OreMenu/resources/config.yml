@@ -3,12 +3,6 @@
 # 창 맨 위의 제목 / Title on top of the window
 title: "§lMinecoon"
 
-# 버튼 누름을 받는 방식 / How the window takes a press of a button
-#   drop: 버리기(인벤토리가 가득 차도 동작) / drop one item (works with a full inventory)
-#   quick-move: 빠른 이동(인벤토리에 빈칸이 있어야 함, 없으면 그 창만 버리기) / quick move to the inventory (needs an
-#               empty slot; without one, that window takes drops)
-press: drop
-
 # 메뉴 아이템: 모든 월드에서 핫바의 정한 칸에 있고(버리기·옮기기 불가, 죽어도 남음), 사용하면 메뉴가 열립니다
 # The menu item: in its hotbar slot in every world (it cannot be dropped or moved, and stays after a death). Using it
 # opens the menu

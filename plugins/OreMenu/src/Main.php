@@ -48,7 +48,7 @@ final class Main extends PluginBase{
         $this->saveDefaultConfig();
         $config = $this->getConfig();
         $title = $config->get("title", "");
-        $this->window = new MenuWindow($this, is_string($title) ? $title : "", $this->getTabsOf(...), $config->get("press", "drop") === "quick-move");
+        $this->window = new MenuWindow($this, is_string($title) ? $title : "", $this->getTabsOf(...));
         $this->getServer()->getPluginManager()->registerEvents($this->window, $this);
         try{
             ResourcePackRegister::bindFromResource($this, "pack", required: true);

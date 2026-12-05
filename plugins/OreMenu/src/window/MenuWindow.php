@@ -73,7 +73,11 @@ final class MenuWindow implements Listener{
     public const string ACTOR_ID = "oremenu:window";
     /** Name of the menu entity, the title of its container: the pack draws the window of the containers named so */
     public const string MARKER = "§o§m§n§u";
-    /** Name of the menu entity whose buttons take a quick move to the inventory instead of a drop (config "press") */
+    /**
+     * Name of the menu entity whose buttons take a quick move to the inventory: the window the players get. A quick
+     * move needs an empty slot in the inventory, so a full inventory gets the window named MARKER, whose buttons
+     * take a drop
+     */
     public const string MARKER_QUICK_MOVE = "§o§m§n§q";
     /**
      * First stack id of the items this plugin sends to a window itself (draw). Far above the ids the server counts
@@ -97,8 +101,7 @@ final class MenuWindow implements Listener{
     public function __construct(
         private readonly Plugin $plugin,
         private readonly string $title,
-        private readonly Closure $tabs,
-        private readonly bool $quickMove = false
+        private readonly Closure $tabs
     ){
         $identifiers = StaticPacketCache::getInstance()->getAvailableActorIdentifiers()->identifiers->getRoot();
         if($identifiers instanceof CompoundTag){
@@ -237,7 +240,7 @@ final class MenuWindow implements Listener{
      * gets the drop window
      */
     public function markerFor(Player $player) : string{
-        return $this->quickMove && $player->getInventory()->firstEmpty() !== -1 ? self::MARKER_QUICK_MOVE : self::MARKER;
+        return $player->getInventory()->firstEmpty() !== -1 ? self::MARKER_QUICK_MOVE : self::MARKER;
     }
 
     /** The invisible entity whose container is the window */

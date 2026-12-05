@@ -44,8 +44,9 @@ d["slot_label"] = {
 # button empties every slot name of the window on a drop (bedrock-research INP-46)
 d["look"] = {"type": "panel", "size": ["100%", "100%"], "bindings": [ITEM, {"binding_type": "view", "binding_condition": "always", "source_property_name": FILLED, "target_property_name": "#visible"}]}
 d["selected_look"] = {"type": "panel", "size": ["100%", "100%"], "bindings": [LATCHED, {"binding_type": "view", "binding_condition": "always", "source_property_name": IS_SELECTED, "target_property_name": "#visible"}]}
-# a press drops one item of the button stack, or quick-moves it to the inventory in a window named "§o§m§n§q" (config
-# "press" of the plugin). The server answers either and nothing moves
+# a press quick-moves the button stack to the inventory in the window named "§o§m§n§q" (the one players get), or drops
+# one item of it in the window named "§o§m§n§u" (for a full inventory, where a quick move sends nothing). The server
+# answers either and nothing moves
 d["slot_button"] = {
     "type": "button", "$ore_press|default": "button.drop_one", "size": ["100%", "100%"], "layer": 1,
     "default_control": "default", "hover_control": "hover", "pressed_control": "pressed", "locked_control": "locked",
