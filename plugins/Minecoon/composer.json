@@ -27,6 +27,7 @@
     "presentkim/libcommand": "^3.2",
     "presentkim/libdb": "dev-main",
     "presentkim/libmultilingual": "^2.1",
+    "presentkim/resourcepack-register": "^2.2",
     "sof3/await-generator": "^3.6.1"
   },
   "require-dev": {

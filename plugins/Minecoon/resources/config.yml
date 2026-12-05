@@ -5,6 +5,11 @@
 # 열린 섬을 자동 저장하는 간격(초) / Interval in seconds between autosaves of the open islands
 autosave-interval: 300
 
+# 리소스팩(노드 트리 화면 등): required(받아야 접속), optional(거절 가능, 기본 폼으로 보임), off(등록 안 함)
+# Resource pack (the node tree screen, ...): required (players must accept it), optional (players may decline it and
+# see the plain forms), off (not registered)
+resource-pack: required
+
 # 섬 / Islands
 island:
   # 섬 월드로 쓰는 PhaseWorld 템플릿 이름. 템플릿은 플러그인이 만듭니다

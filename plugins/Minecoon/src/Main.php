@@ -41,8 +41,10 @@ use kim\present\minecoon\world\IslandGenerator;
 use kim\present\minecoon\world\IslandWorlds;
 use kim\present\phaseworld\instance\InstanceCloseReason;
 use kim\present\phaseworld\PhaseWorld;
+use kim\present\register\resourcepack\ResourcePackRegister;
 use pocketmine\command\CommandSender;
 use pocketmine\plugin\PluginBase;
+use pocketmine\resourcepacks\ResourcePackException;
 use pocketmine\scheduler\ClosureTask;
 use pocketmine\utils\Config;
 use pocketmine\world\World;
@@ -74,6 +76,19 @@ final class Main extends PluginBase implements TranslatorHolder{
         IslandWorlds::registerGenerator();
     }
 
+    /** Registers resources/pack (the node tree screen), required or optional by the settings. */
+    private function registerResourcePack() : void{
+        if($this->settings->resourcePack === Settings::PACK_OFF){
+            return;
+        }
+        try{
+            ResourcePackRegister::bindFromResource($this, "pack", required: $this->settings->resourcePack === Settings::PACK_REQUIRED);
+        }catch(ResourcePackException|InvalidArgumentException $e){
+            // the forms still work without the pack, as plain lists
+            $this->getLogger()->warning($this->translate("plugin.pack.failed", [$e->getMessage()]));
+        }
+    }
+
     protected function onEnable() : void{
         $this->saveDefaultConfig();
         $reader = ConfigReader::fromPlugin($this);
@@ -98,6 +113,7 @@ final class Main extends PluginBase implements TranslatorHolder{
             $this->getServer()->getPluginManager()->disablePlugin($this);
             return;
         }
+        $this->registerResourcePack();
         try{
             $command = new CommandConfigData(IslandCommand::LABEL, $this->settings->command);
         }catch(CommandConfigException $e){

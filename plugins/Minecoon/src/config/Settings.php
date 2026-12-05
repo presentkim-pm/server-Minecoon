@@ -39,6 +39,13 @@ final readonly class Settings{
     /** Default PhaseWorld template name of the islands. */
     public const string DEFAULT_ISLAND_TEMPLATE = "minecoon_island";
 
+    /** Players must accept the resource pack to join */
+    public const string PACK_REQUIRED = "required";
+    /** The pack is offered, players may decline it and see the plain forms */
+    public const string PACK_OPTIONAL = "optional";
+    /** The pack is not registered */
+    public const string PACK_OFF = "off";
+
     /** Default `command` section: the name, aliases and permission of /island and its subcommands (libcommand). */
     public const array DEFAULT_COMMAND = [
         "name" => "island",
@@ -61,12 +68,14 @@ final readonly class Settings{
      * @param array<array-key, mixed> $database       the `database` section for libdb's Database::create()
      * @param string                  $islandTemplate PhaseWorld template name of the islands
      * @param array<array-key, mixed> $command        the `command` section for libcommand's CommandConfigData
+     * @param string                  $resourcePack   one of the PACK_ constants
      */
     public function __construct(
         public int $autosaveTicks,
         public array $database,
         public string $islandTemplate,
-        public array $command
+        public array $command,
+        public string $resourcePack = self::PACK_REQUIRED
     ){}
 
     /**
@@ -78,7 +87,8 @@ final readonly class Settings{
             autosaveTicks: $reader->ticks("autosave-interval", self::DEFAULT_AUTOSAVE_SECONDS, min: 20),
             database: $reader->section("database")->withSharedEnv("LIBDB")->resolve(self::DEFAULT_DATABASE_CONFIG),
             islandTemplate: $reader->section("island")->string("template", self::DEFAULT_ISLAND_TEMPLATE),
-            command: $reader->has("command") ? $reader->section("command")->getAll() : self::DEFAULT_COMMAND
+            command: $reader->has("command") ? $reader->section("command")->getAll() : self::DEFAULT_COMMAND,
+            resourcePack: $reader->choice("resource-pack", [self::PACK_REQUIRED, self::PACK_OPTIONAL, self::PACK_OFF], self::PACK_REQUIRED)
         );
     }
 }
