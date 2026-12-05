@@ -62,12 +62,32 @@ final class FacilitySites implements Listener{
         private readonly IslandManager $islands
     ){}
 
-    /** The facility of the plot at x, z, null when there is none */
-    public function facilityAt(int $x, int $z) : ?FacilityDefinition{
+    /**
+     * The facility of the plot at x, z, null when there is none. With a margin, a plot also takes the blocks that
+     * far around it (the leaves of its trees reach one block out)
+     */
+    public function facilityAt(int $x, int $z, int $margin = 0) : ?FacilityDefinition{
         $facilities = array_values($this->plugin->getProduction()->getConfig()->facilities);
         foreach(self::PLOTS as $index => [$plotX, $plotZ]){
-            if($x >= $plotX && $x < $plotX + self::SIZE && $z >= $plotZ && $z < $plotZ + self::SIZE){
+            if($x >= $plotX - $margin && $x < $plotX + self::SIZE + $margin && $z >= $plotZ - $margin && $z < $plotZ + self::SIZE + $margin){
                 return $facilities[$index] ?? null;
+            }
+        }
+        return null;
+    }
+
+    /** The unlocked facility whose plot has the block at x, z: in the plot, or else one block out of an unlocked plot */
+    private function unlockedAt(Island $island, int $x, int $z) : ?FacilityDefinition{
+        $production = $this->plugin->getProduction();
+        $facility = $this->facilityAt($x, $z);
+        if($facility !== null){
+            return $production->isUnlocked($island, $facility) ? $facility : null;
+        }
+        $facilities = array_values($production->getConfig()->facilities);
+        foreach(self::PLOTS as $index => [$plotX, $plotZ]){
+            $near = $facilities[$index] ?? null;
+            if($near !== null && $x >= $plotX - 1 && $x <= $plotX + self::SIZE && $z >= $plotZ - 1 && $z <= $plotZ + self::SIZE && $production->isUnlocked($island, $near)){
+                return $near;
             }
         }
         return null;
@@ -194,9 +214,11 @@ final class FacilitySites implements Listener{
     }
 
     /**
-     * Using a block of an unlocked plot opens the menu on its facility
+     * Using a block of an unlocked plot opens the menu on its facility, also with the menu item in hand (which
+     * cancels the interaction to open the menu)
      *
      * @priority HIGH
+     * @handleCancelled
      */
     public function onInteract(PlayerInteractEvent $event) : void{
         if($event->getAction() !== PlayerInteractEvent::RIGHT_CLICK_BLOCK){
@@ -208,8 +230,8 @@ final class FacilitySites implements Listener{
         if($opened === null || $position->getFloorY() < IslandGenerator::SURFACE_Y){
             return;
         }
-        $facility = $this->facilityAt($position->getFloorX(), $position->getFloorZ());
-        if($facility === null || !$this->plugin->getProduction()->isUnlocked($opened->island, $facility)){
+        $facility = $this->unlockedAt($opened->island, $position->getFloorX(), $position->getFloorZ());
+        if($facility === null){
             return;
         }
         $event->cancel();

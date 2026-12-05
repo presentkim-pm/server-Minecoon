@@ -92,11 +92,15 @@ final class GameMenu{
                 $this->plugin->resourceName($facility->resource, $player),
                 $island->get(Currencies::COIN)->floor()->format()
             ], $player),
-            [new Button($this->t("menu.facility.all", [], $player), "chest", fn(MenuSession $s) => $s->showPage($this->facilitiesPage($s, 0), self::TAB_FACILITIES))],
-            new Button($this->t("menu.facility.buy", [$cost], $player), self::resourceIcon($facility->resource), function(MenuSession $s) use ($id) : void{
-                $result = $this->plugin->getIslandCommand()->buy($s->getPlayer(), $id);
-                $s->showPage($this->facilityPage($s, $id, $result), self::TAB_FACILITIES);
-            }),
+            // rows, not the green button: the banner of the result is drawn where the green button is
+            [
+                new Button($this->t("menu.facility.buy", [$cost], $player), self::resourceIcon($facility->resource), function(MenuSession $s) use ($id) : void{
+                    $result = $this->plugin->getIslandCommand()->buy($s->getPlayer(), $id);
+                    $s->showPage($this->facilityPage($s, $id, $result), self::TAB_FACILITIES);
+                }),
+                new Button($this->t("menu.facility.all", [], $player), "arrow", fn(MenuSession $s) => $s->showPage($this->facilitiesPage($s, 0), self::TAB_FACILITIES))
+            ],
+            null,
             $banner
         );
     }
