@@ -23,8 +23,11 @@ final class PackTest extends TestCase{
     /** @return array<string, array{string}> */
     public static function jsonFiles() : array{
         $files = [];
-        foreach([...(glob(self::PACK . "*.json") ?: []), ...(glob(self::PACK . "ui/*.json") ?: [])] as $file){
-            $files[$file] = [$file];
+        foreach(["*.json", "ui/*.json"] as $pattern){
+            $found = glob(self::PACK . $pattern);
+            foreach($found === false ? [] : $found as $file){
+                $files[$file] = [$file];
+            }
         }
         return $files;
     }
