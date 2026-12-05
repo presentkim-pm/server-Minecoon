@@ -76,16 +76,24 @@ final class IslandRepositoryTest extends TestCase{
         }
         self::await($this->repository->save($islands));
 
-        $earned = self::await($this->repository->top(RankingKind::EARNED, 3));
-        self::assertIsArray($earned);
+        $earned = $this->top(RankingKind::EARNED, 3);
         self::assertSame(["player-d", "player-a", "player-b"], array_map(static fn(RankEntry $e) : string => $e->ownerName, $earned));
         self::assertEqualsWithDelta(1.5e300, $earned[0]->getEarned()->toFloat(), 1e290);
         self::assertEqualsWithDelta(5000.0, $earned[1]->getEarned()->toFloat(), 1e-6);
 
-        $prestige = self::await($this->repository->top(RankingKind::PRESTIGE, 10));
-        self::assertIsArray($prestige);
+        $prestige = $this->top(RankingKind::PRESTIGE, 10);
         self::assertSame(["player-b", "player-d", "player-a", "player-c"], array_map(static fn(RankEntry $e) : string => $e->ownerName, $prestige));
         self::assertTrue($prestige[3]->getEarned()->isZero());
+    }
+
+    /** @return list<RankEntry> */
+    private function top(RankingKind $kind, int $limit) : array{
+        $entries = [];
+        foreach((array) self::await($this->repository->top($kind, $limit)) as $entry){
+            self::assertInstanceOf(RankEntry::class, $entry);
+            $entries[] = $entry;
+        }
+        return $entries;
     }
 
     public function testUnknownOwnerHasNoIsland() : void{

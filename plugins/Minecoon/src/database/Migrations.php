@@ -37,8 +37,12 @@ final class Migrations{
                 yield from $tx->createMissing($tables->islands, $tables->wallets, $tables->nodes, $tables->facilities);
             },
             // M3: the ranking. One DDL a step, and safe to run twice (a new database has the columns from step 1)
-            2 => static fn(Transaction $tx) : Generator => self::addColumn($tx, "islands", "score", "DOUBLE NOT NULL DEFAULT 0"),
-            3 => static fn(Transaction $tx) : Generator => self::addColumn($tx, "islands", "owner_name", "VARCHAR(32) NOT NULL DEFAULT ''"),
+            2 => static function(Transaction $tx) : Generator{
+                yield from self::addColumn($tx, "islands", "score", "DOUBLE NOT NULL DEFAULT 0");
+            },
+            3 => static function(Transaction $tx) : Generator{
+                yield from self::addColumn($tx, "islands", "owner_name", "VARCHAR(32) NOT NULL DEFAULT ''");
+            },
         ];
     }
 
