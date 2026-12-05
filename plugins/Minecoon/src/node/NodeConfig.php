@@ -12,6 +12,7 @@ namespace kim\present\minecoon\node;
 
 use kim\present\configreader\ConfigReader;
 
+use function array_filter;
 use function implode;
 use function in_array;
 use function is_array;
@@ -19,6 +20,8 @@ use function is_array;
 /** The upgrade tree of nodes.yml. */
 final readonly class NodeConfig{
     public const string FILE = "nodes.yml";
+    /** The seed tree: nodes bought with seeds, kept by a rebirth */
+    public const string SEED_FILE = "seeds.yml";
 
     /** The content of resources/nodes.yml, used when the file of the server has no nodes at all. */
     public const array DEFAULTS = [
@@ -55,6 +58,21 @@ final readonly class NodeConfig{
         ]
     ];
 
+    /** The content of resources/seeds.yml */
+    public const array SEED_DEFAULTS = [
+        "nodes" => [
+            "sprout" => ["ring" => 0, "type" => "unlock", "requires" => [], "max-level" => 1, "cost" => 0, "start" => true],
+            "fertile_soil" => ["ring" => 1, "type" => "multiplier", "requires" => ["sprout"], "targets" => ["*"], "value" => 1.25, "max-level" => 10, "cost" => 1, "cost-growth" => 1.4],
+            "head_start" => ["ring" => 1, "type" => "start-coins", "requires" => ["sprout"], "value" => 1000, "max-level" => 5, "cost" => 1, "cost-growth" => 1.6],
+            "seed_trade" => ["ring" => 1, "type" => "price", "requires" => ["sprout"], "value" => 0.1, "max-level" => 5, "cost" => 2, "cost-growth" => 1.5],
+            "haggling" => ["ring" => 1, "type" => "cost-discount", "requires" => ["sprout"], "value" => 0.05, "max-level" => 6, "cost" => 2, "cost-growth" => 1.5],
+            "keeper" => ["ring" => 2, "type" => "auto-sell", "requires" => ["seed_trade"], "max-level" => 1, "cost" => 3],
+            "dream_shift" => ["ring" => 2, "type" => "offline-efficiency", "requires" => ["head_start"], "value" => 0.1, "max-level" => 3, "cost" => 3, "cost-growth" => 1.5],
+            "wide_land" => ["ring" => 2, "type" => "area", "requires" => ["head_start"], "value" => 32, "max-level" => 1, "cost" => 3],
+            "golden_seed" => ["ring" => 2, "type" => "multiplier", "requires" => ["fertile_soil"], "targets" => ["*"], "value" => 2, "max-level" => 3, "cost" => 10, "cost-growth" => 2.5]
+        ]
+    ];
+
     /** @param array<string, NodeDefinition> $nodes in the order of the file */
     public function __construct(
         public array $nodes
@@ -63,9 +81,9 @@ final readonly class NodeConfig{
     /**
      * @param list<string> $facilities ids of the facilities, to check the targets
      */
-    public static function load(ConfigReader $reader, array $facilities) : self{
+    public static function load(ConfigReader $reader, array $facilities, bool $permanent = false) : self{
         if(!is_array($reader->get("nodes"))){
-            $reader = ConfigReader::fromArray(self::DEFAULTS, $reader->getPath());
+            $reader = ConfigReader::fromArray($permanent ? self::SEED_DEFAULTS : self::DEFAULTS, $reader->getPath());
         }
         $section = $reader->section("nodes");
         $types = [];
@@ -95,7 +113,8 @@ final readonly class NodeConfig{
                 $node->float("cost-growth", 1.15, min: 1.0),
                 $node->bool("start", false),
                 $node->stringList("requires-all"),
-                $node->float("gate", 0.0, min: 0.0)
+                $node->float("gate", 0.0, min: 0.0),
+                $permanent
             );
         }
 
@@ -106,7 +125,7 @@ final readonly class NodeConfig{
             if($requires !== $node->requires || $requiresAll !== $node->requiresAll){
                 $nodes[$id] = new NodeDefinition(
                     $node->id, $node->ring, $node->type, $requires, $node->targets, $node->value,
-                    $node->maxLevel, $node->cost, $node->costGrowth, $node->start, $requiresAll, $node->gate
+                    $node->maxLevel, $node->cost, $node->costGrowth, $node->start, $requiresAll, $node->gate, $node->permanent
                 );
             }
         }
@@ -118,6 +137,31 @@ final readonly class NodeConfig{
             }
         }
         return new self($nodes);
+    }
+
+    /**
+     * The nodes of both trees, for the seed tree (seeds.yml) next to the tree of nodes.yml. The ids share the levels
+     * of an island, so a node of the other tree with an id of this one is left out with a warning.
+     */
+    public function with(self $other, ConfigReader $otherReader) : self{
+        $nodes = $this->nodes;
+        foreach($other->nodes as $id => $node){
+            if(isset($nodes[$id])){
+                $otherReader->warn("nodes." . $id, "has the id of a node of the other tree, ignoring it");
+                continue;
+            }
+            $nodes[$id] = $node;
+        }
+        return new self($nodes);
+    }
+
+    /**
+     * @param bool $permanent true for the nodes of the seed tree
+     *
+     * @return array<string, NodeDefinition>
+     */
+    public function filter(bool $permanent) : array{
+        return array_filter($this->nodes, static fn(NodeDefinition $node) : bool => $node->permanent === $permanent);
     }
 
     /**

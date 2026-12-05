@@ -1,0 +1,14 @@
+# 환생 / Rebirth
+# 이번 회차에 판매로 번 코인이 requirement 이상이면 환생할 수 있습니다. 환생하면 코인·자원·시설·코인 노드가 초기화되고
+# 씨앗을 받습니다. 씨앗과 씨앗 트리(seeds.yml)는 유지됩니다.
+# An island that has earned `requirement` coins by selling in this run can be reborn: coins, resources, facilities
+# and the nodes bought with coins start over, and the island gets seeds. Seeds and the seed tree (seeds.yml) are kept.
+
+# 환생에 필요한 이번 회차 누적 판매 코인 / Coins earned by selling in this run needed for a rebirth
+requirement: 1000000
+
+# 받는 씨앗 = base × (누적 판매 / requirement)^exponent, 내림
+# Seeds given = base × (earned / requirement)^exponent, rounded down
+seeds:
+  base: 1
+  exponent: 0.5

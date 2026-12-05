@@ -181,4 +181,54 @@ final class NodeTreeTest extends TestCase{
         self::assertTrue($island->get(Currencies::EARNED)->greaterThanOrEqual($gold->gate));
         self::assertSame(NodeBuyResult::BOUGHT, $tree->buy($island, "gold"));
     }
+
+    public function testSeedFileMatchesDefaults() : void{
+        $data = Yaml::parseFile(__DIR__ . "/../../resources/" . NodeConfig::SEED_FILE);
+        self::assertSame(NodeConfig::SEED_DEFAULTS, $data);
+
+        $reader = ConfigReader::fromArray($data);
+        $seeds = NodeConfig::load($reader, self::FACILITIES, permanent: true);
+        self::assertSame([], $reader->getWarnings());
+        foreach($seeds->nodes as $node){
+            self::assertTrue($node->permanent);
+            self::assertSame(Currencies::SEED, $node->currency());
+        }
+
+        $merged = NodeConfig::load(ConfigReader::fromArray(NodeConfig::DEFAULTS), self::FACILITIES)->with($seeds, $reader);
+        self::assertSame([], $reader->getWarnings(), "the ids of seeds.yml must not be ids of nodes.yml");
+        self::assertSame(array_keys($seeds->nodes), array_keys($merged->filter(true)));
+    }
+
+    public function testOtherTreeCannotTakeAnId() : void{
+        $regular = NodeConfig::load(ConfigReader::fromArray(["nodes" => ["root" => ["type" => "unlock"]]]), self::FACILITIES);
+        $reader = ConfigReader::fromArray(["nodes" => ["root" => ["type" => "unlock"], "seed" => ["type" => "unlock"]]]);
+        $merged = $regular->with(NodeConfig::load($reader, self::FACILITIES, permanent: true), $reader);
+        self::assertFalse($merged->nodes["root"]->permanent);
+        self::assertTrue($merged->nodes["seed"]->permanent);
+        self::assertCount(1, $reader->getWarnings());
+    }
+
+    public function testSeedNodesCostSeedsAndDiscountCoinNodes() : void{
+        $tree = new NodeTree(NodeConfig::load(ConfigReader::fromArray(NodeConfig::DEFAULTS), self::FACILITIES)
+            ->with(NodeConfig::load(ConfigReader::fromArray(NodeConfig::SEED_DEFAULTS), self::FACILITIES, true), ConfigReader::fromArray([])));
+        $island = self::island();
+        $tree->initialize($island);
+        self::assertSame(1, $island->getNodeLevel("sprout"));
+
+        $island->add(Currencies::COIN, 1000);
+        self::assertSame(NodeBuyResult::NOT_ENOUGH, $tree->buy($island, "haggling"), "coins do not buy seed nodes");
+        $island->add(Currencies::SEED, 2);
+        $trade = $tree->get("trade");
+        self::assertNotNull($trade);
+        $before = $tree->getNextCost($island, $trade);
+        self::assertSame(NodeBuyResult::BOUGHT, $tree->buy($island, "haggling"));
+        self::assertTrue($island->get(Currencies::SEED)->isZero());
+        self::assertEqualsWithDelta($before->toFloat() * 0.95, $tree->getNextCost($island, $trade)->toFloat(), 1e-9);
+
+        $island->setNodeLevel("trade", 3);
+        $tree->reset($island);
+        self::assertSame(0, $island->getNodeLevel("trade"));
+        self::assertSame(1, $island->getNodeLevel("clearing"));
+        self::assertSame(1, $island->getNodeLevel("haggling"), "seed nodes are kept");
+    }
 }

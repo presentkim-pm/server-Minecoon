@@ -31,6 +31,8 @@ use kim\present\minecoon\island\IslandRepository;
 use kim\present\minecoon\node\NodeConfig;
 use kim\present\minecoon\node\NodeForm;
 use kim\present\minecoon\node\NodeTree;
+use kim\present\minecoon\prestige\Prestige;
+use kim\present\minecoon\prestige\PrestigeConfig;
 use kim\present\minecoon\production\HarvestListener;
 use kim\present\minecoon\production\OfflineProgress;
 use kim\present\minecoon\production\OfflineReport;
@@ -65,6 +67,7 @@ final class Main extends PluginBase implements TranslatorHolder{
     private IslandManager $islands;
     private Production $production;
     private NodeTree $nodeTree;
+    private Prestige $prestige;
     private NodeForm $nodeForm;
     private OfflineProgress $offline;
     /** @var array<string, OfflineReport> owner uuid => what the island made while closed, until shown */
@@ -98,14 +101,23 @@ final class Main extends PluginBase implements TranslatorHolder{
         $productionConfig = ProductionConfig::load($productionReader);
         $this->saveResource(NodeConfig::FILE);
         $nodeReader = ConfigReader::fromConfig(new Config($this->getDataFolder() . NodeConfig::FILE, Config::YAML));
-        $this->nodeTree = new NodeTree(NodeConfig::load($nodeReader, array_keys($productionConfig->facilities)));
+        $this->saveResource(NodeConfig::SEED_FILE);
+        $seedReader = ConfigReader::fromConfig(new Config($this->getDataFolder() . NodeConfig::SEED_FILE, Config::YAML));
+        $facilities = array_keys($productionConfig->facilities);
+        $this->nodeTree = new NodeTree(NodeConfig::load($nodeReader, $facilities)
+            ->with(NodeConfig::load($seedReader, $facilities, permanent: true), $seedReader));
         $this->nodeForm = new NodeForm($this, $this->nodeTree);
         $this->production = new Production($productionConfig, $this->nodeTree);
         $this->offline = new OfflineProgress($this->production, $this->nodeTree);
+        $this->saveResource(PrestigeConfig::FILE);
+        $prestigeReader = ConfigReader::fromConfig(new Config($this->getDataFolder() . PrestigeConfig::FILE, Config::YAML));
+        $this->prestige = new Prestige(PrestigeConfig::load($prestigeReader), $this->production, $this->nodeTree);
         // before Database::create(), so the warnings are logged even if it throws
         $reader->logWarnings($this->getLogger());
         $productionReader->logWarnings($this->getLogger());
         $nodeReader->logWarnings($this->getLogger());
+        $seedReader->logWarnings($this->getLogger());
+        $prestigeReader->logWarnings($this->getLogger());
 
         $phaseWorld = $this->getServer()->getPluginManager()->getPlugin(self::PHASE_WORLD);
         if(!$phaseWorld instanceof PhaseWorld){
@@ -265,6 +277,10 @@ final class Main extends PluginBase implements TranslatorHolder{
     /** Side in blocks of the square area the island can build in, around the spawn */
     public function getAreaSize(Island $island) : int{
         return $this->nodeTree->getAreaSize($island, IslandGenerator::HALF_SIZE * 2);
+    }
+
+    public function getPrestige() : Prestige{
+        return $this->prestige;
     }
 
     public function getNodeTree() : NodeTree{

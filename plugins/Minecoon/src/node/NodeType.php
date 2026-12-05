@@ -30,4 +30,8 @@ enum NodeType : string{
     case AUTO_SELL = "auto-sell";
     /** The buildable area of the island becomes value × value blocks (the largest one bought counts) */
     case AREA = "area";
+    /** Coins the island starts with after a rebirth +value */
+    case START_COINS = "start-coins";
+    /** Costs of the nodes bought with coins -value (0.05 is 5% cheaper), at most 90% off */
+    case COST_DISCOUNT = "cost-discount";
 }

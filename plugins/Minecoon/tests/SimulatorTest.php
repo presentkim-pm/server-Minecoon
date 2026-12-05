@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace kim\present\minecoon\tests;
 
 use kim\present\configreader\ConfigReader;
+use kim\present\minecoon\island\Currencies;
 use kim\present\minecoon\island\Island;
 use kim\present\minecoon\node\NodeConfig;
 use kim\present\minecoon\node\NodeTree;
+use kim\present\minecoon\prestige\Prestige;
+use kim\present\minecoon\prestige\PrestigeConfig;
 use kim\present\minecoon\production\Production;
 use kim\present\minecoon\production\ProductionConfig;
 use kim\present\minecoon\tools\Simulator;
@@ -62,5 +65,33 @@ final class SimulatorTest extends TestCase{
         self::assertNotNull($done, "the tree is not done in ten hours");
         self::assertGreaterThanOrEqual(4 * 60 * 60, $done, "the tree is done too fast");
         self::assertLessThanOrEqual(7 * 60 * 60, $done, "the tree takes too long");
+    }
+
+    public function testRebirthSpeedsUpTheNextRun() : void{
+        $production = ProductionConfig::load(ConfigReader::fromArray(ProductionConfig::DEFAULTS));
+        $facilities = array_keys($production->facilities);
+        $tree = new NodeTree(NodeConfig::load(ConfigReader::fromArray(NodeConfig::DEFAULTS), $facilities)
+            ->with(NodeConfig::load(ConfigReader::fromArray(NodeConfig::SEED_DEFAULTS), $facilities, true), ConfigReader::fromArray([])));
+        $simulation = new Production($production, $tree);
+        $prestige = new Prestige(new PrestigeConfig(), $simulation, $tree);
+        $island = new Island(0, "simulator", 0, 0);
+
+        // the first run: until the whole tree is bought, about six hours
+        $firstRun = (new Simulator($simulation, $tree))->run($island, 10 * 60 * 60);
+        self::assertNotNull($firstRun);
+        $earned = $island->get(Currencies::EARNED);
+        $seeds = $prestige->rebirth($island);
+        self::assertNotNull($seeds);
+        self::assertGreaterThanOrEqual(5, $seeds->toFloat(), "the first rebirth gives too few seeds");
+        self::assertLessThanOrEqual(20, $seeds->toFloat(), "the first rebirth gives too many seeds");
+
+        $simulator = new Simulator($simulation, $tree);
+        self::assertNotSame([], $simulator->spendSeeds($island));
+        $second = 0;
+        while($island->get(Currencies::EARNED)->lessThan($earned) && $second < $firstRun){
+            $simulator->run($island, 10 * 60);
+            $second += 10 * 60;
+        }
+        self::assertLessThanOrEqual($firstRun * 0.6, $second, "the second run is not much faster");
     }
 }

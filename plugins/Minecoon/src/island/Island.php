@@ -52,8 +52,14 @@ final class Island{
         return $this->savedAt;
     }
 
+    /** Rebirths of the island */
     public function getPrestige() : int{
         return $this->prestige;
+    }
+
+    public function setPrestige(int $prestige) : void{
+        $this->prestige = $prestige;
+        $this->dirty = true;
     }
 
     public function get(string $currency) : BigNumber{

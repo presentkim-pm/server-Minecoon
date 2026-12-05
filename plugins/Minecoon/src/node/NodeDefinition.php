@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 namespace kim\present\minecoon\node;
 
+use kim\present\minecoon\island\Currencies;
+
 use function in_array;
 
 /** A node of the upgrade tree, from nodes.yml. */
@@ -24,6 +26,7 @@ final readonly class NodeDefinition{
      * @param float        $costGrowth the cost of each next level is multiplied by it
      * @param list<string> $requiresAll nodes that must all be bought as well (a fusion node joins branches)
      * @param float        $gate       coins the island must have earned in total (by selling) before it can be bought
+     * @param bool         $permanent  a node of the seed tree: bought with seeds and kept by a rebirth
      */
     public function __construct(
         public string $id,
@@ -37,8 +40,14 @@ final readonly class NodeDefinition{
         public float $costGrowth,
         public bool $start,
         public array $requiresAll = [],
-        public float $gate = 0.0
+        public float $gate = 0.0,
+        public bool $permanent = false
     ){}
+
+    /** The currency the node is bought with */
+    public function currency() : string{
+        return $this->permanent ? Currencies::SEED : Currencies::COIN;
+    }
 
     public function targets(string $facility) : bool{
         return in_array(self::ALL, $this->targets, true) || in_array($facility, $this->targets, true);
