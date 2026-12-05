@@ -79,7 +79,7 @@ final class Main extends PluginBase{
         $island->spend(Currencies::COIN, $island->get(Currencies::COIN)); // back to 0 for the save check below
 
         $this->checks["nodes: starts with the root"] = $island->getNodeLevel("clearing") === 1;
-        $island->add(Currencies::COIN, 40);
+        $island->add(Currencies::COIN, $minecoon->getNodeTree()->getNextCost($island, $minecoon->getNodeTree()->get("mining") ?? throw new \RuntimeException("no mining node")));
         $this->checks["nodes: mining bought"] = $minecoon->getNodeTree()->buy($island, "mining")->name === "BOUGHT";
         $this->checks["nodes: coins spent"] = $island->get(Currencies::COIN)->isZero();
 
