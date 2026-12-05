@@ -68,6 +68,7 @@ final class Main extends PluginBase implements TranslatorHolder{
     private Production $production;
     private NodeTree $nodeTree;
     private Prestige $prestige;
+    private IslandRepository $islandRepository;
     private NodeForm $nodeForm;
     private OfflineProgress $offline;
     /** @var array<string, OfflineReport> owner uuid => what the island made while closed, until shown */
@@ -157,9 +158,10 @@ final class Main extends PluginBase implements TranslatorHolder{
             return;
         }
         $tables = new Tables();
+        $this->islandRepository = new IslandRepository($this->database, $tables);
         $this->islands = new IslandManager(
             $this->getServer(),
-            new IslandRepository($this->database, $tables),
+            $this->islandRepository,
             $worlds,
             function(Island $island, bool $created) : void{
                 if($created){
@@ -277,6 +279,10 @@ final class Main extends PluginBase implements TranslatorHolder{
     /** Side in blocks of the square area the island can build in, around the spawn */
     public function getAreaSize(Island $island) : int{
         return $this->nodeTree->getAreaSize($island, IslandGenerator::HALF_SIZE * 2);
+    }
+
+    public function getIslandRepository() : IslandRepository{
+        return $this->islandRepository;
     }
 
     public function getPrestige() : Prestige{

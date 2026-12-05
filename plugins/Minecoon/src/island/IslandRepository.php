@@ -43,7 +43,8 @@ final readonly class IslandRepository{
             $row->get($t->islands->owner),
             $row->get($t->islands->createdAt),
             $row->get($t->islands->savedAt),
-            $row->get($t->islands->prestige)
+            $row->get($t->islands->prestige),
+            $row->get($t->islands->ownerName)
         );
         $id = $island->getId();
 
@@ -80,6 +81,8 @@ final readonly class IslandRepository{
             ->set($t->createdAt, $now)
             ->set($t->savedAt, $now)
             ->set($t->prestige, 0)
+            ->set($t->score, 0.0)
+            ->set($t->ownerName, "")
             ->insertId();
         return new Island($id, $owner, $now, $now);
     }
@@ -113,6 +116,8 @@ final readonly class IslandRepository{
         yield from $tx->update($t->islands)
             ->set($t->islands->savedAt, $now)
             ->set($t->islands->prestige, $island->getPrestige())
+            ->set($t->islands->score, self::score($island))
+            ->set($t->islands->ownerName, $island->getOwnerName())
             ->where($t->islands->id->eq($id))
             ->execute();
 
@@ -151,5 +156,35 @@ final readonly class IslandRepository{
             $pairs[] = [(string) $key, $value];
         }
         return $pairs;
+    }
+
+    /** log10(1 + coins earned in every run), which keeps the order of the amounts in a plain number column */
+    public static function score(Island $island) : float{
+        return $island->get(Currencies::EARNED_TOTAL)->add(1)->log10();
+    }
+
+    /**
+     * The best islands, by the coins earned in every run or by the rebirths.
+     *
+     * @return Generator<mixed, mixed, mixed, list<RankEntry>>
+     */
+    public function top(RankingKind $kind, int $limit) : Generator{
+        $t = $this->tables->islands;
+        $order = match($kind){
+            RankingKind::EARNED => [$t->score->desc(), $t->prestige->desc()],
+            RankingKind::PRESTIGE => [$t->prestige->desc(), $t->score->desc()]
+        };
+        $order[] = $t->id; // the older island first on a tie
+        $entries = [];
+        foreach(yield from $this->database->select($t)->orderBy(...$order)->limit($limit)->fetchAll() as $row){
+            $entries[] = new RankEntry(
+                $row->get($t->id),
+                $row->get($t->owner),
+                $row->get($t->ownerName),
+                $row->get($t->prestige),
+                $row->get($t->score)
+            );
+        }
+        return $entries;
     }
 }

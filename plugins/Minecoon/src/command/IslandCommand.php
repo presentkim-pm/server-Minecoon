@@ -22,6 +22,8 @@ use kim\present\libasynform\ModalForm;
 use kim\present\minecoon\island\Currencies;
 use kim\present\minecoon\island\Island;
 use kim\present\minecoon\island\OpenIsland;
+use kim\present\minecoon\island\RankEntry;
+use kim\present\minecoon\island\RankingKind;
 use kim\present\minecoon\production\BuyResult;
 use kim\present\minecoon\Main;
 use kim\present\minecoon\world\IslandWorlds;
@@ -43,6 +45,8 @@ use function round;
  */
 final class IslandCommand extends BaseCommand{
     public const string LABEL = "island";
+    /** Rows of each ranking */
+    private const int RANKING_SIZE = 5;
 
     public function __construct(
         private readonly Main $plugin,
@@ -83,6 +87,8 @@ final class IslandCommand extends BaseCommand{
         $this->addOverload((new NamedOverload($this, "seeds"))->setHandler($this->executeSeeds(...)));
         // /island rebirth
         $this->addOverload((new NamedOverload($this, "rebirth"))->setHandler($this->executeRebirth(...)));
+        // /island ranking
+        $this->addOverload((new NamedOverload($this, "ranking"))->setHandler($this->executeRanking(...)));
         $this->enableHelp();
     }
 
@@ -109,6 +115,7 @@ final class IslandCommand extends BaseCommand{
             if(!$sender->isConnected()){
                 return; // the quit listener closes it
             }
+            $opened->island->setOwnerName($sender->getName());
             $sender->teleport(Position::fromObject(IslandWorlds::getSpawn(), $opened->world));
             $sender->sendMessage($this->plugin->translate("island.welcome", [], $sender));
             $report = $this->plugin->takeOfflineReport($owner);
@@ -341,6 +348,44 @@ final class IslandCommand extends BaseCommand{
             }
         });
         return true;
+    }
+
+    /** @param array<int|string, mixed> $args */
+    private function executeRanking(CommandSender $sender, array $args, Overload $overload) : bool{
+        Await::f2c(function() use ($sender) : \Generator{
+            try{
+                yield from $this->plugin->getIslands()->saveDirty(); // the open islands as they are now
+                $repository = $this->plugin->getIslandRepository();
+                $earned = yield from $repository->top(RankingKind::EARNED, self::RANKING_SIZE);
+                $prestige = yield from $repository->top(RankingKind::PRESTIGE, self::RANKING_SIZE);
+            }catch(Throwable $e){
+                $this->plugin->getLogger()->logException($e);
+                $sender->sendMessage($this->plugin->translate("ranking.failed", [], $sender));
+                return;
+            }
+            if($sender instanceof Player && !$sender->isConnected()){
+                return;
+            }
+            $sender->sendMessage($this->plugin->translate("ranking.earned", [], $sender));
+            foreach($earned as $rank => $entry){
+                $sender->sendMessage($this->plugin->translate("ranking.entry", [
+                    (string) ($rank + 1), $this->rankName($entry, $sender), $entry->getEarned()->format()
+                ], $sender));
+            }
+            $sender->sendMessage($this->plugin->translate("ranking.prestige", [], $sender));
+            foreach($prestige as $rank => $entry){
+                $sender->sendMessage($this->plugin->translate("ranking.entry", [
+                    (string) ($rank + 1), $this->rankName($entry, $sender), (string) $entry->prestige
+                ], $sender));
+            }
+        });
+        return true;
+    }
+
+    private function rankName(RankEntry $entry, CommandSender $sender) : string{
+        return $entry->ownerName !== ""
+            ? $entry->ownerName
+            : $this->plugin->translate("ranking.unknown", [(string) $entry->islandId], $sender);
     }
 
     /** What a rebirth would give now, or what it needs */

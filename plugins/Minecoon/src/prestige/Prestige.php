@@ -22,7 +22,7 @@ use function array_keys;
 
 /**
  * The rebirth of an island: the run (coins, resources, facilities and the nodes bought with coins) starts over, and
- * the island gets seeds for the seed tree, which it keeps with the seeds.
+ * the island gets seeds for the seed tree, which it keeps with the seeds and the coins earned in every run.
  */
 final readonly class Prestige{
     public function __construct(
@@ -60,7 +60,7 @@ final readonly class Prestige{
         }
         $seeds = $this->getPreview($island);
         foreach(array_keys($island->getWallet()) as $currency){
-            if($currency !== Currencies::SEED){
+            if($currency !== Currencies::SEED && $currency !== Currencies::EARNED_TOTAL){
                 $island->set((string) $currency, BigNumber::zero());
             }
         }

@@ -24,6 +24,7 @@
 | `/섬 시설`, `/섬 구매 <시설>` | 시설 목록과 생산량, 시설 구매 |
 | `/섬 노드` | 업그레이드 노드 트리(`nodes.yml`) |
 | `/섬 씨앗` | 씨앗 트리(`seeds.yml`): 씨앗으로 사고 환생해도 유지 |
+| `/섬 순위` | 누적 판매(모든 회차)·환생 순위 상위 5개 |
 | `/섬 환생` | 이번 회차 누적 판매가 `prestige.yml`의 `requirement`(기본 1M) 이상이면 회차를 초기화하고 씨앗을 받음(섬 주인만) |
 
 이름·별칭·권한은 `config.yml`의 `command`에서 바꿉니다.
@@ -31,7 +32,7 @@
 ## 구성
 
 - 설정: [config-reader](https://github.com/presentkim-pm/config-reader). 모든 값은 환경 변수(`MINECOON_*`, DB는 `LIBDB_*`)로 덮어쓸 수 있습니다
-- DB: [libdb](https://github.com/presentkim-pm/libdb) (SQLite 기본, MySQL 선택). 테이블 `islands`, `wallets`, `nodes`, `facilities`, 스키마는 `database/Migrations`의 번호 단계
+- DB: [libdb](https://github.com/presentkim-pm/libdb) (SQLite 기본, MySQL 선택). 테이블 `islands`(순위용 `score`·`owner_name` 포함), `wallets`, `nodes`, `facilities`, 스키마는 `database/Migrations`의 번호 단계
 - 다국어: [libmultilingual](https://github.com/presentkim-pm/libmultilingual). `resources/locale/eng.ini`, `kor.ini`
 - 큰 수: [`libs/big-number`](../../libs/big-number)
 

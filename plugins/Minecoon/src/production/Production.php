@@ -139,6 +139,7 @@ final readonly class Production{
         if(!$earned->isZero()){
             $island->add(Currencies::COIN, $earned);
             $island->add(Currencies::EARNED, $earned);
+            $island->add(Currencies::EARNED_TOTAL, $earned);
         }
         return $earned;
     }

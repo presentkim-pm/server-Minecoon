@@ -15,6 +15,7 @@ use Closure;
 use Generator;
 use kim\present\minecoon\libs\SOFe\AwaitGenerator\Await;
 use kim\present\minecoon\island\Currencies;
+use kim\present\minecoon\island\RankingKind;
 use kim\present\minecoon\Main as Minecoon;
 use kim\present\minecoon\world\IslandGenerator;
 use pocketmine\block\VanillaBlocks;
@@ -114,6 +115,9 @@ final class Main extends PluginBase{
             && $third->island->get(Currencies::SEED)->equals(2)
             && $third->island->getNodeLevel("mining") === 0;
         yield from $islands->close(self::OWNER);
+
+        $top = yield from $minecoon->getIslandRepository()->top(RankingKind::PRESTIGE, 5);
+        $this->checks["ranking: island listed"] = count($top) === 1 && $top[0]->owner === self::OWNER && $top[0]->prestige === 1;
     }
 
     /** @return Generator<mixed, mixed, mixed, void> */
