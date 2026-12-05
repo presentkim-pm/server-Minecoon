@@ -34,6 +34,8 @@ use pocketmine\world\World;
 use ReflectionClass;
 use Throwable;
 
+use function in_array;
+
 final class Main extends PluginBase{
     private const string OWNER = "00000000-0000-4000-8000-00000000c0de";
     private const string MEMBER = "00000000-0000-4000-8000-00000000beef";
@@ -144,7 +146,7 @@ final class Main extends PluginBase{
     /**
      * A packet sent to one player: DataPacketSendEvent keeps the key of the session list, which is rarely 0. libcommand
      * 3.2.0 read the target at 0 and crashed every join on the AvailableCommandsPacket. Minecoon's listeners must handle
-     * a target at any key.
+     * a target at any key, and so must PhaseWorld's (3.0.2 bundles libcommand 3.2.1).
      */
     private function checkJoinPacket() : void{
         $session = (new ReflectionClass(NetworkSession::class))->newInstanceWithoutConstructor();
@@ -152,8 +154,8 @@ final class Main extends PluginBase{
         $called = 0;
         $failure = null;
         foreach(HandlerListManager::global()->getListFor(DataPacketSendEvent::class)->getListenerList() as $listener){
-            if($listener->getPlugin()->getName() !== "Minecoon"){
-                continue; // other plugins bundle their own copies
+            if(!in_array($listener->getPlugin()->getName(), ["Minecoon", "PhaseWorld"], true)){
+                continue; // the plugins of the server pack, each with its own copy of libcommand
             }
             try{
                 $listener->callEvent($event);
@@ -162,7 +164,7 @@ final class Main extends PluginBase{
                 $failure = $e::class . ": " . $e->getMessage();
             }
         }
-        $this->checks["join: packet to a player at key 7"] = $failure ?? ($called > 0);
+        $this->checks["join: packet to a player at key 7"] = $failure ?? ($called >= 2);
     }
 
     /** The Lobby plugin made the default world with its generator (level-type=lobby) and moved its spawn to the platform */

@@ -2513,16 +2513,16 @@
         },
         {
             "name": "presentkim/phaseworld",
-            "version": "3.0.0",
+            "version": "3.0.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/presentkim-pm/PhaseWorld",
-                "reference": "de16cd7773d9fad0e8250e5b98028ed2ad88b0d8"
+                "reference": "904016ef6e3871e5ff10c30be1bf1e71f996f2b5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/presentkim-pm/PhaseWorld/zipball/de16cd7773d9fad0e8250e5b98028ed2ad88b0d8",
-                "reference": "de16cd7773d9fad0e8250e5b98028ed2ad88b0d8",
+                "url": "https://api.github.com/repos/presentkim-pm/PhaseWorld/zipball/904016ef6e3871e5ff10c30be1bf1e71f996f2b5",
+                "reference": "904016ef6e3871e5ff10c30be1bf1e71f996f2b5",
                 "shasum": ""
             },
             "require": {
@@ -2568,7 +2568,7 @@
                 "LGPL-3.0-or-later"
             ],
             "description": "High-performance virtual world instance loader without chunk file copying and with template memory caching for axolotl-pm/PocketMine-MP",
-            "time": "2026-12-04T23:58:09+00:00"
+            "time": "2026-12-05T02:46:05+00:00"
         },
         {
             "name": "presentkim/play-sound-utils",

@@ -7,7 +7,7 @@
 # Pinned inputs (the same as presentkim-pm/libdb's server test):
 #   PocketMine PHP binary  pmmp/PHP-Binaries php-build-524 (PHP 8.4)
 #   server                 axolotl-pm/PocketMine-MP 5.51.3
-#   PhaseWorld             presentkim-pm/PhaseWorld 3.0.1, built here with the plugin-template builder
+#   PhaseWorld             presentkim-pm/PhaseWorld 3.0.2, built here with the plugin-template builder
 set -euo pipefail
 
 PHARS="$(cd "${1:?Usage: $0 <dir with the built phars>}" && pwd)"
@@ -17,7 +17,7 @@ WORK="${MINECOON_SERVER_WORK:-$HERE/.work}"
 TIMEOUT="${MINECOON_SERVER_TIMEOUT:-180}"
 PHP_TAG="${MINECOON_PHP_TAG:-php-build-524}"
 SERVER_VERSION="${MINECOON_SERVER_VERSION:-5.51.3}"
-PHASEWORLD_VERSION="${MINECOON_PHASEWORLD_VERSION:-3.0.1}"
+PHASEWORLD_VERSION="${MINECOON_PHASEWORLD_VERSION:-3.0.2}"
 BUILDER="${MINECOON_BUILDER:-$ROOT/.plugin-builder/build/build-plugin.php}"
 
 mkdir -p "$WORK/cache"
