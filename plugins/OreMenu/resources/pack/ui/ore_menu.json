@@ -3,6 +3,7 @@
 // The server writes the window in the names of the slot items (Layout::SLOT_*). A press drops one item of a button
 // slot (button.drop_one); buttons are full stacks. Everything has a fixed place and no bound #visible is above a
 // button: on a drop, a bound #visible above the button empties the names of every slot (bedrock-research INP-46).
+// Every text is read through a latch beside it (ore_menu.latch): a press empties the names for a moment (HOST-50).
 // Showing another page rewrites the slots: the window stays open. Ore UI colors, one texture pixel per GUI pixel.
 {
   "namespace": "ore_menu",
@@ -12,6 +13,43 @@
     "anchor_from": "top_left",
     "anchor_to": "top_left"
   },
+  "latch": {
+    "type": "panel",
+    "size": [
+      0,
+      0
+    ],
+    "property_bag": {
+      "#saved": ""
+    },
+    "bindings": [
+      {
+        "binding_type": "collection",
+        "binding_collection_name": "container_items",
+        "binding_name": "#hover_text",
+        "binding_condition": "always"
+      },
+      {
+        "binding_type": "collection",
+        "binding_collection_name": "container_items",
+        "binding_name": "#item_id_aux",
+        "binding_condition": "always"
+      },
+      {
+        "binding_type": "view",
+        "binding_condition": "always",
+        "source_property_name": "(not ((#hover_text = '') and (#item_id_aux > 0)))",
+        "target_property_name": "#visible"
+      },
+      {
+        "binding_type": "collection",
+        "binding_collection_name": "container_items",
+        "binding_name": "#hover_text",
+        "binding_name_override": "#saved",
+        "binding_condition": "visible"
+      }
+    ]
+  },
   "slot_label": {
     "type": "label",
     "localize": false,
@@ -19,12 +57,14 @@
     "anchor_from": "left_middle",
     "anchor_to": "left_middle",
     "layer": 6,
-    "$source|default": "(#hover_text - '§o' - '§f' - '§r' - '§q')",
+    "$source|default": "(#saved - '§o' - '§f' - '§r' - '§q')",
     "bindings": [
       {
-        "binding_type": "collection",
-        "binding_collection_name": "container_items",
-        "binding_name": "#hover_text",
+        "binding_type": "view",
+        "source_control_name": "latch",
+        "resolve_sibling_scope": true,
+        "source_property_name": "#saved",
+        "target_property_name": "#saved",
         "binding_condition": "always"
       },
       {
@@ -41,18 +81,40 @@
       "100%",
       "100%"
     ],
-    "$shown|default": "(not (#hover_text = ''))",
     "bindings": [
       {
         "binding_type": "collection",
         "binding_collection_name": "container_items",
-        "binding_name": "#hover_text",
+        "binding_name": "#item_id_aux",
         "binding_condition": "always"
       },
       {
         "binding_type": "view",
         "binding_condition": "always",
-        "source_property_name": "$shown",
+        "source_property_name": "(#item_id_aux > 0)",
+        "target_property_name": "#visible"
+      }
+    ]
+  },
+  "selected_look": {
+    "type": "panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "bindings": [
+      {
+        "binding_type": "view",
+        "source_control_name": "latch",
+        "resolve_sibling_scope": true,
+        "source_property_name": "#saved",
+        "target_property_name": "#saved",
+        "binding_condition": "always"
+      },
+      {
+        "binding_type": "view",
+        "binding_condition": "always",
+        "source_property_name": "(not ((#saved - '§q') = #saved))",
         "target_property_name": "#visible"
       }
     ]
@@ -79,13 +141,13 @@
       {
         "binding_type": "collection",
         "binding_collection_name": "container_items",
-        "binding_name": "#hover_text",
+        "binding_name": "#item_id_aux",
         "binding_condition": "always"
       },
       {
         "binding_type": "view",
         "binding_condition": "always",
-        "source_property_name": "(not (#hover_text = ''))",
+        "source_property_name": "(#item_id_aux > 0)",
         "target_property_name": "#enabled"
       }
     ],
@@ -260,6 +322,9 @@
         "look@ore_menu.look": {
           "controls": [
             {
+              "latch@ore_menu.latch": {}
+            },
+            {
               "text@ore_menu.slot_label": {
                 "anchor_from": "top_left",
                 "anchor_to": "top_left",
@@ -322,8 +387,10 @@
     ],
     "controls": [
       {
-        "selected@ore_menu.look": {
-          "$shown": "(not ((#hover_text - '§q') = #hover_text))",
+        "latch@ore_menu.latch": {}
+      },
+      {
+        "selected@ore_menu.selected_look": {
           "controls": [
             {
               "face@ore_menu.selected_face": {}
@@ -368,7 +435,7 @@
             1,
             1
           ],
-          "$source": "(#hover_text - '§o' - '§f' - '§r' - '§e' - '§b' - '§d' - '§q')"
+          "$source": "(#saved - '§o' - '§f' - '§r' - '§e' - '§b' - '§d' - '§q')"
         }
       }
     ]
@@ -383,6 +450,9 @@
       {
         "look@ore_menu.look": {
           "controls": [
+            {
+              "latch@ore_menu.latch": {}
+            },
             {
               "border@ore_menu.rect": {
                 "size": [
@@ -425,7 +495,7 @@
                   1
                 ],
                 "font_scale_factor": 0.8,
-                "$source": "(#hover_text - '§o')"
+                "$source": "(#saved - '§o')"
               }
             }
           ]
@@ -441,13 +511,16 @@
     ],
     "controls": [
       {
+        "latch@ore_menu.latch": {}
+      },
+      {
         "text@ore_menu.slot_label": {
           "color": [
             1,
             1,
             1
           ],
-          "$source": "(#hover_text - '§o')"
+          "$source": "(#saved - '§o')"
         }
       }
     ]
@@ -459,6 +532,9 @@
       140
     ],
     "controls": [
+      {
+        "latch@ore_menu.latch": {}
+      },
       {
         "text@ore_menu.slot_label": {
           "size": [
@@ -473,7 +549,7 @@
             0.71
           ],
           "font_scale_factor": 0.8,
-          "$source": "(#hover_text - '§o')"
+          "$source": "(#saved - '§o')"
         }
       }
     ]
@@ -527,6 +603,9 @@
     ],
     "controls": [
       {
+        "latch@ore_menu.latch": {}
+      },
+      {
         "button@ore_menu.slot_button": {
           "controls": [
             {
@@ -579,7 +658,7 @@
             1,
             1
           ],
-          "$source": "(#hover_text - '§o')"
+          "$source": "(#saved - '§o')"
         }
       }
     ]
@@ -658,23 +737,6 @@
           ],
           "layer": 1
         }
-      },
-      {
-        "text@ore_menu.slot_label": {
-          "anchor_from": "center",
-          "anchor_to": "center",
-          "offset": [
-            0,
-            -1
-          ],
-          "color": [
-            1,
-            1,
-            1
-          ],
-          "shadow": true,
-          "$source": "(#hover_text - '§o')"
-        }
       }
     ]
   },
@@ -751,23 +813,6 @@
             0.075
           ],
           "layer": 1
-        }
-      },
-      {
-        "text@ore_menu.slot_label": {
-          "anchor_from": "center",
-          "anchor_to": "center",
-          "offset": [
-            0,
-            -1
-          ],
-          "color": [
-            1,
-            1,
-            1
-          ],
-          "shadow": true,
-          "$source": "(#hover_text - '§o')"
         }
       }
     ]
@@ -846,23 +891,6 @@
           ],
           "layer": 1
         }
-      },
-      {
-        "text@ore_menu.slot_label": {
-          "anchor_from": "center",
-          "anchor_to": "center",
-          "offset": [
-            0,
-            1
-          ],
-          "color": [
-            1,
-            1,
-            1
-          ],
-          "shadow": true,
-          "$source": "(#hover_text - '§o')"
-        }
       }
     ]
   },
@@ -873,6 +901,27 @@
       22
     ],
     "controls": [
+      {
+        "latch@ore_menu.latch": {}
+      },
+      {
+        "text@ore_menu.slot_label": {
+          "anchor_from": "center",
+          "anchor_to": "center",
+          "offset": [
+            0,
+            -1
+          ],
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "shadow": true,
+          "layer": 8,
+          "$source": "(#saved - '§o')"
+        }
+      },
       {
         "button@ore_menu.slot_button": {
           "controls": [
@@ -900,6 +949,9 @@
       18
     ],
     "controls": [
+      {
+        "latch@ore_menu.latch": {}
+      },
       {
         "label@ore_menu.slot_label": {
           "anchor_from": "center",
