@@ -33,7 +33,9 @@ final class PrestigeTest extends TestCase{
     }
 
     public function testDefaultFile() : void{
-        $reader = ConfigReader::fromArray(Yaml::parseFile(__DIR__ . "/../../resources/" . PrestigeConfig::FILE));
+        $data = Yaml::parseFile(__DIR__ . "/../../resources/" . PrestigeConfig::FILE);
+        self::assertIsArray($data);
+        $reader = ConfigReader::fromArray($data);
         $config = PrestigeConfig::load($reader);
         self::assertSame([], $reader->getWarnings());
         self::assertEquals(new PrestigeConfig(), $config);
