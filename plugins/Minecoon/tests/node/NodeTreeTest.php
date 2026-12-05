@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
 final class NodeTreeTest extends TestCase{
-    private const array FACILITIES = ["oak_lumber", "stone_mine", "coal_mine", "birch_lumber", "copper_mine", "iron_mine"];
+    private const array FACILITIES = ["oak_lumber", "stone_mine", "coal_mine", "birch_lumber", "copper_mine", "iron_mine", "gold_mine"];
 
     private static function tree() : NodeTree{
         return new NodeTree(NodeConfig::load(ConfigReader::fromArray(NodeConfig::DEFAULTS), self::FACILITIES));
@@ -134,5 +134,51 @@ final class NodeTreeTest extends TestCase{
         $island->setNodeLevel("area_2", 1);
         self::assertSame(48, $tree->getAreaSize($island, 16));
         self::assertSame(64, $tree->getAreaSize($island, 64));
+    }
+
+    public function testFusionNeedsEveryBranch() : void{
+        $reader = ConfigReader::fromArray(["nodes" => [
+            "root" => ["type" => "unlock", "start" => true],
+            "left" => ["type" => "unlock", "requires" => ["root"], "cost" => 0],
+            "right" => ["type" => "unlock", "requires" => ["root"], "cost" => 0],
+            "fusion" => ["type" => "unlock", "requires-all" => ["left", "right"], "cost" => 0],
+            "orphan" => ["type" => "unlock", "requires" => ["root"], "requires-all" => ["ghost", "nowhere"]],
+            "nowhere" => ["type" => "unlock", "requires" => ["nowhere2"]],
+            "nowhere2" => ["type" => "unlock", "requires" => ["nowhere"]]
+        ]]);
+        $config = NodeConfig::load($reader, self::FACILITIES);
+        // ghost is not a node, nowhere is unreachable and so orphan is too
+        self::assertSame(["root", "left", "right", "fusion"], array_keys($config->nodes));
+        self::assertCount(2, $reader->getWarnings());
+
+        $tree = new NodeTree($config);
+        $island = self::island();
+        $tree->initialize($island);
+        self::assertSame(NodeState::LOCKED, $tree->getState($island, $config->nodes["fusion"]));
+        self::assertSame(NodeBuyResult::BOUGHT, $tree->buy($island, "left"));
+        self::assertSame(NodeBuyResult::NOT_CONNECTED, $tree->buy($island, "fusion"));
+        self::assertSame(NodeBuyResult::BOUGHT, $tree->buy($island, "right"));
+        self::assertSame(NodeBuyResult::BOUGHT, $tree->buy($island, "fusion"));
+    }
+
+    public function testGateOpensWithEarnedCoins() : void{
+        $tree = self::tree();
+        $production = new Production(ProductionConfig::load(ConfigReader::fromArray(ProductionConfig::DEFAULTS)), $tree);
+        $island = self::island();
+        $tree->initialize($island);
+        foreach(["deep_mining", "lumber_mastery"] as $id){
+            $island->setNodeLevel($id, 1);
+        }
+        $gold = $tree->getConfig()->nodes["gold"];
+        self::assertGreaterThan(0.0, $gold->gate);
+
+        $island->add(Currencies::COIN, $gold->gate * 10); // coins that were not earned by selling do not count
+        self::assertSame(NodeState::GATED, $tree->getState($island, $gold));
+        self::assertSame(NodeBuyResult::GATED, $tree->buy($island, "gold"));
+
+        $island->add(Currencies::resource("gold"), $gold->gate); // sells for more than the gate
+        $production->sellAll($island);
+        self::assertTrue($island->get(Currencies::EARNED)->greaterThanOrEqual($gold->gate));
+        self::assertSame(NodeBuyResult::BOUGHT, $tree->buy($island, "gold"));
     }
 }

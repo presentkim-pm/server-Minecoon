@@ -15,5 +15,6 @@ enum NodeBuyResult{
     case UNKNOWN;
     case MAXED;
     case NOT_CONNECTED;
+    case GATED;
     case NOT_ENOUGH;
 }

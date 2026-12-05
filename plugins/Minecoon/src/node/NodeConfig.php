@@ -12,7 +12,6 @@ namespace kim\present\minecoon\node;
 
 use kim\present\configreader\ConfigReader;
 
-use function count;
 use function implode;
 use function in_array;
 use function is_array;
@@ -47,7 +46,12 @@ final readonly class NodeConfig{
             "iron_growth" => ["ring" => 2, "type" => "additive", "requires" => ["iron"], "targets" => ["iron_mine"], "value" => 0.1, "max-level" => 10, "cost" => 25000, "cost-growth" => 1.45],
             "deep_mining" => ["ring" => 2, "type" => "multiplier", "requires" => ["iron_growth"], "targets" => ["stone_mine", "coal_mine", "copper_mine", "iron_mine"], "value" => 2, "max-level" => 1, "cost" => 200000],
             "area_2" => ["ring" => 1, "type" => "area", "requires" => ["clearing"], "value" => 32, "max-level" => 1, "cost" => 500],
-            "area_3" => ["ring" => 2, "type" => "area", "requires" => ["area_2"], "value" => 48, "max-level" => 1, "cost" => 20000]
+            "area_3" => ["ring" => 2, "type" => "area", "requires" => ["area_2"], "value" => 48, "max-level" => 1, "cost" => 20000],
+            "gold" => ["ring" => 3, "type" => "unlock", "requires" => ["deep_mining", "lumber_mastery"], "gate" => 1000000, "max-level" => 1, "cost" => 300000],
+            "gold_growth" => ["ring" => 3, "type" => "additive", "requires" => ["gold"], "targets" => ["gold_mine"], "value" => 0.1, "max-level" => 10, "cost" => 200000, "cost-growth" => 1.35],
+            "golden_trade" => ["ring" => 3, "type" => "price", "requires" => ["gold"], "value" => 0.1, "max-level" => 5, "cost" => 400000, "cost-growth" => 1.5],
+            "tycoon" => ["ring" => 3, "type" => "multiplier", "requires" => ["gold_growth"], "requires-all" => ["lumber_mastery", "deep_mining", "bulk_trade"], "targets" => ["*"], "value" => 2, "max-level" => 1, "cost" => 5000000],
+            "area_4" => ["ring" => 3, "type" => "area", "requires" => ["area_3"], "requires-all" => ["gold"], "value" => 64, "max-level" => 1, "cost" => 1000000]
         ]
     ];
 
@@ -89,24 +93,20 @@ final readonly class NodeConfig{
                 $node->int("max-level", 1, min: 1),
                 $node->float("cost", 10.0, min: 0.0),
                 $node->float("cost-growth", 1.15, min: 1.0),
-                $node->bool("start", false)
+                $node->bool("start", false),
+                $node->stringList("requires-all"),
+                $node->float("gate", 0.0, min: 0.0)
             );
         }
 
         // requirements must name nodes, and every node must be reachable from a root
         foreach($nodes as $id => $node){
-            $known = [];
-            foreach($node->requires as $required){
-                if(isset($nodes[$required]) && $required !== $id){
-                    $known[] = $required;
-                }else{
-                    $section->section($id)->warn("requires", "has \"$required\" that is not another node, ignoring it");
-                }
-            }
-            if(count($known) !== count($node->requires)){
+            $requires = self::knownNodes($nodes, $id, $node->requires, $section->section($id), "requires");
+            $requiresAll = self::knownNodes($nodes, $id, $node->requiresAll, $section->section($id), "requires-all");
+            if($requires !== $node->requires || $requiresAll !== $node->requiresAll){
                 $nodes[$id] = new NodeDefinition(
-                    $node->id, $node->ring, $node->type, $known, $node->targets, $node->value,
-                    $node->maxLevel, $node->cost, $node->costGrowth, $node->start
+                    $node->id, $node->ring, $node->type, $requires, $node->targets, $node->value,
+                    $node->maxLevel, $node->cost, $node->costGrowth, $node->start, $requiresAll, $node->gate
                 );
             }
         }
@@ -122,28 +122,35 @@ final readonly class NodeConfig{
 
     /**
      * @param array<string, NodeDefinition> $nodes
+     * @param list<string>                  $ids
+     *
+     * @return list<string> the ids that name another node
+     */
+    private static function knownNodes(array $nodes, string $self, array $ids, ConfigReader $reader, string $key) : array{
+        $known = [];
+        foreach($ids as $required){
+            if(isset($nodes[$required]) && $required !== $self){
+                $known[] = $required;
+            }else{
+                $reader->warn($key, "has \"$required\" that is not another node, ignoring it");
+            }
+        }
+        return $known;
+    }
+
+    /**
+     * @param array<string, NodeDefinition> $nodes
      *
      * @return list<string>
      */
     private static function findUnreachable(array $nodes) : array{
         $reached = [];
-        foreach($nodes as $id => $node){
-            if($node->requires === []){
-                $reached[$id] = true;
-            }
-        }
         do{
             $changed = false;
             foreach($nodes as $id => $node){
-                if(isset($reached[$id])){
-                    continue;
-                }
-                foreach($node->requires as $required){
-                    if(isset($reached[$required])){
-                        $reached[$id] = true;
-                        $changed = true;
-                        break;
-                    }
+                if(!isset($reached[$id]) && self::canReach($node, $reached)){
+                    $reached[$id] = true;
+                    $changed = true;
                 }
             }
         }while($changed);
@@ -155,5 +162,23 @@ final readonly class NodeConfig{
             }
         }
         return $unreachable;
+    }
+
+    /** @param array<string, true> $reached */
+    private static function canReach(NodeDefinition $node, array $reached) : bool{
+        foreach($node->requiresAll as $required){
+            if(!isset($reached[$required])){
+                return false;
+            }
+        }
+        if($node->requires === []){
+            return true;
+        }
+        foreach($node->requires as $required){
+            if(isset($reached[$required])){
+                return true;
+            }
+        }
+        return false;
     }
 }

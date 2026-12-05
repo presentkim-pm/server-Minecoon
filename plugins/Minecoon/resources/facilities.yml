@@ -43,6 +43,9 @@ resources:
   iron:
     price: 40
     blocks: [iron_ore]
+  gold:
+    price: 120
+    blocks: [gold_ore]
 
 # 시설: 만드는 자원, 생산량, 가격, 새 섬에 주는 개수, 구매에 필요한 노드("" = 처음부터)
 # Facilities: the resource they make, production, cost, count on a new island, node needed to buy ("" = from the start)
@@ -95,3 +98,11 @@ facilities:
     cost-growth: 1.25
     start: 0
     unlock: iron
+  gold_mine:
+    resource: gold
+    base: 0.1
+    level-bonus: 0.25
+    cost: 200000
+    cost-growth: 1.25
+    start: 0
+    unlock: gold

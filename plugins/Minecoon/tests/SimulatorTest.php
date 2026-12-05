@@ -14,7 +14,8 @@ use kim\present\minecoon\tools\Simulator;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Guards the balance of the default files: M1 aims at about 30 minutes of play for the first ring. Run
+ * Guards the balance of the default files: about 30 minutes of play for the first ring, and four to seven hours for the
+ * whole tree (ring 3 is gated by 1M coins sold), which leaves the first rebirth at six to ten hours. Run
  * `composer simulate` to see the whole timeline when changing facilities.yml or nodes.yml.
  */
 final class SimulatorTest extends TestCase{
@@ -34,6 +35,24 @@ final class SimulatorTest extends TestCase{
         self::assertLessThanOrEqual(60, $first[0], "nothing to buy in the first minute");
     }
 
+    public function testThirdRingOpensAfterAboutTwoHours() : void{
+        $production = ProductionConfig::load(ConfigReader::fromArray(ProductionConfig::DEFAULTS));
+        $tree = new NodeTree(NodeConfig::load(ConfigReader::fromArray(NodeConfig::DEFAULTS), array_keys($production->facilities)));
+        $simulator = new Simulator(new Production($production, $tree), $tree);
+
+        $simulator->run(new Island(0, "simulator", 0, 0), 5 * 60 * 60);
+        $gold = null;
+        foreach($simulator->getEvents() as [$second, $kind, $id]){
+            if($kind === "node" && $id === "gold"){
+                $gold = $second;
+                break;
+            }
+        }
+        self::assertNotNull($gold, "the gate of the third ring does not open in five hours");
+        self::assertGreaterThanOrEqual(90 * 60, $gold, "the third ring opens too early");
+        self::assertLessThanOrEqual(3 * 60 * 60, $gold, "the third ring opens too late");
+    }
+
     public function testWholeTreeTakesHours() : void{
         $production = ProductionConfig::load(ConfigReader::fromArray(ProductionConfig::DEFAULTS));
         $tree = new NodeTree(NodeConfig::load(ConfigReader::fromArray(NodeConfig::DEFAULTS), array_keys($production->facilities)));
@@ -41,7 +60,7 @@ final class SimulatorTest extends TestCase{
 
         $done = $simulator->run(new Island(0, "simulator", 0, 0), 10 * 60 * 60);
         self::assertNotNull($done, "the tree is not done in ten hours");
-        self::assertGreaterThanOrEqual(2 * 60 * 60, $done, "the tree is done too fast");
-        self::assertLessThanOrEqual(5 * 60 * 60, $done, "the tree takes too long");
+        self::assertGreaterThanOrEqual(4 * 60 * 60, $done, "the tree is done too fast");
+        self::assertLessThanOrEqual(7 * 60 * 60, $done, "the tree takes too long");
     }
 }

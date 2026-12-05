@@ -12,6 +12,8 @@
 #       area (the buildable area becomes value × value blocks)
 # requires: 안쪽으로 이어진 노드. 그중 하나만 사도 살 수 있습니다. 비어 있으면 뿌리 노드
 #           Nodes connected on the inner side; one of them bought is enough. Empty for a root
+# requires-all: 모두 사야 하는 노드(융합 노드) / Nodes that must all be bought as well (fusion nodes)
+# gate: 섬이 판매로 번 누적 코인이 이만큼 되어야 열립니다 / Coins the island must have earned by selling in total
 # targets: 효과를 받는 시설 id 목록, "*"는 모든 시설 / Facilities the effect applies to, "*" for all
 # value: 레벨당 효과 / Effect per level
 # cost, cost-growth: 다음 레벨 가격 = cost × cost-growth^(현재 레벨) / Next level costs cost × cost-growth^(level)
@@ -201,3 +203,44 @@ nodes:
     value: 48
     max-level: 1
     cost: 20000
+  gold:
+    ring: 3
+    type: unlock
+    requires: [deep_mining, lumber_mastery]
+    gate: 1000000
+    max-level: 1
+    cost: 300000
+  gold_growth:
+    ring: 3
+    type: additive
+    requires: [gold]
+    targets: [gold_mine]
+    value: 0.1
+    max-level: 10
+    cost: 200000
+    cost-growth: 1.35
+  golden_trade:
+    ring: 3
+    type: price
+    requires: [gold]
+    value: 0.1
+    max-level: 5
+    cost: 400000
+    cost-growth: 1.5
+  tycoon:
+    ring: 3
+    type: multiplier
+    requires: [gold_growth]
+    requires-all: [lumber_mastery, deep_mining, bulk_trade]
+    targets: ["*"]
+    value: 2
+    max-level: 1
+    cost: 5000000
+  area_4:
+    ring: 3
+    type: area
+    requires: [area_3]
+    requires-all: [gold]
+    value: 64
+    max-level: 1
+    cost: 1000000
