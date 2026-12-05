@@ -121,6 +121,7 @@
   },
   "slot_button": {
     "type": "button",
+    "$ore_press|default": "button.drop_one",
     "size": [
       "100%",
       "100%"
@@ -154,13 +155,13 @@
     "button_mappings": [
       {
         "from_button_id": "button.menu_select",
-        "to_button_id": "button.drop_one",
+        "to_button_id": "$ore_press",
         "mapping_type": "pressed",
         "consume_event": false
       },
       {
         "from_button_id": "button.menu_ok",
-        "to_button_id": "button.drop_one",
+        "to_button_id": "$ore_press",
         "mapping_type": "pressed",
         "consume_event": false
       }
@@ -1850,7 +1851,13 @@
             "100%",
             "100%"
           ],
-          "ignored": "(not ($ore_menu_title = '§o§m§n§u'))",
+          "ignored": "(not (($ore_menu_title = '§o§m§n§u') or ($ore_menu_title = '§o§m§n§q')))",
+          "variables": [
+            {
+              "requires": "($ore_menu_title = '§o§m§n§q')",
+              "$ore_press": "button.container_auto_place"
+            }
+          ],
           "controls": [
             {
               "entity_ui_hide_vanilla": {

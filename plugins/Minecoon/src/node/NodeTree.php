@@ -92,10 +92,10 @@ final readonly class NodeTree implements ProductionModifier{
     public function getNextCost(Island $island, NodeDefinition $node) : BigNumber{
         $cost = BigNumber::of($node->cost)->multiply(BigNumber::of($node->costGrowth)->pow($island->getNodeLevel($node->id)));
         if($node->permanent){
-            return $cost;
+            return Currencies::price($cost);
         }
         $discount = min(self::MAX_DISCOUNT, $this->sum($island, NodeType::COST_DISCOUNT));
-        return $discount > 0.0 ? $cost->multiply(1.0 - $discount) : $cost;
+        return Currencies::price($discount > 0.0 ? $cost->multiply(1.0 - $discount) : $cost);
     }
 
     /**

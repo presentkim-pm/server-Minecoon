@@ -101,7 +101,7 @@ final readonly class Production{
     /** Coins for the next facility of the kind: `cost × costGrowth^count`. */
     public function getNextCost(Island $island, FacilityDefinition $facility) : BigNumber{
         $count = $island->getFacility($facility->id)->count;
-        return BigNumber::of($facility->cost)->multiply(BigNumber::of($facility->costGrowth)->pow($count));
+        return Currencies::price(BigNumber::of($facility->cost)->multiply(BigNumber::of($facility->costGrowth)->pow($count)));
     }
 
     public function buy(Island $island, string $facilityId) : BuyResult{

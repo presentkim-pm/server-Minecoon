@@ -44,8 +44,11 @@ d["slot_label"] = {
 # button empties every slot name of the window on a drop (bedrock-research INP-46)
 d["look"] = {"type": "panel", "size": ["100%", "100%"], "bindings": [ITEM, {"binding_type": "view", "binding_condition": "always", "source_property_name": FILLED, "target_property_name": "#visible"}]}
 d["selected_look"] = {"type": "panel", "size": ["100%", "100%"], "bindings": [LATCHED, {"binding_type": "view", "binding_condition": "always", "source_property_name": IS_SELECTED, "target_property_name": "#visible"}]}
+# a press quick-moves the button stack to the inventory in the window named "§o§m§n§q" (the one players get), or drops
+# one item of it in the window named "§o§m§n§u" (for a full inventory, where a quick move sends nothing). The server
+# answers either and nothing moves
 d["slot_button"] = {
-    "type": "button", "size": ["100%", "100%"], "layer": 1,
+    "type": "button", "$ore_press|default": "button.drop_one", "size": ["100%", "100%"], "layer": 1,
     "default_control": "default", "hover_control": "hover", "pressed_control": "pressed", "locked_control": "locked",
     "sound_name": "random.click", "sound_volume": 1.0, "sound_pitch": 1.0,
     "bindings": [
@@ -54,8 +57,8 @@ d["slot_button"] = {
         {"binding_type": "view", "binding_condition": "always", "source_property_name": FILLED, "target_property_name": "#enabled"}
     ],
     "button_mappings": [
-        {"from_button_id": "button.menu_select", "to_button_id": "button.drop_one", "mapping_type": "pressed", "consume_event": False},
-        {"from_button_id": "button.menu_ok", "to_button_id": "button.drop_one", "mapping_type": "pressed", "consume_event": False}
+        {"from_button_id": "button.menu_select", "to_button_id": "$ore_press", "mapping_type": "pressed", "consume_event": False},
+        {"from_button_id": "button.menu_ok", "to_button_id": "$ore_press", "mapping_type": "pressed", "consume_event": False}
     ]
 }
 d["empty"] = {"type": "panel", "size": ["100%", "100%"]}
@@ -183,7 +186,8 @@ d["window"] = {"type": "panel", "size": [384, 216], "layer": 2, "controls": [
 ]}
 d["empty_cell"] = {"type": "panel", "size": [18, 18]}
 d["overlay"] = {"type": "panel", "size": ["100%", "100%"], "layer": 1, "$ore_menu_title": "$container_title", "controls": [{"host": {
-    "type": "panel", "size": ["100%", "100%"], "ignored": "(not ($ore_menu_title = '§o§m§n§u'))", "controls": [
+    "type": "panel", "size": ["100%", "100%"], "ignored": "(not (($ore_menu_title = '§o§m§n§u') or ($ore_menu_title = '§o§m§n§q')))",
+    "variables": [{"requires": "($ore_menu_title = '§o§m§n§q')", "$ore_press": "button.container_auto_place"}], "controls": [
         {"entity_ui_hide_vanilla": {"type": "panel", "size": [0, 0], "property_bag": {"#entity_ui_vanilla_visible": False}}},
         {"cover": {"type": "input_panel", "modal": True, "size": ["100%", "100%"], "layer": 1,
             # Escape (and back on phones) closes the window: the modal panel takes it otherwise

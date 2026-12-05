@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 namespace kim\present\minecoon\island;
 
+use kim\present\bignumber\BigNumber;
+
 /** Keys of the wallet of an island. The resources in the storage are kept in the wallet too, under `resource:<id>`. */
 final class Currencies{
     public const string COIN = "coin";
@@ -25,5 +27,11 @@ final class Currencies{
 
     public static function resource(string $resource) : string{
         return self::RESOURCE_PREFIX . $resource;
+    }
+
+    /** A price in whole coins (or seeds): the fraction is rounded up, so a price is never shown or paid in parts */
+    public static function price(BigNumber $amount) : BigNumber{
+        $whole = $amount->floor();
+        return $whole->equals($amount) ? $whole : $whole->add(1);
     }
 }

@@ -106,8 +106,8 @@ final class ProductionTest extends TestCase{
         self::assertSame(BuyResult::BOUGHT, $production->buy($island, "oak_lumber")); // cost
         self::assertSame(BuyResult::BOUGHT, $production->buy($island, "oak_lumber")); // cost × growth
         self::assertSame(2, $island->getFacility("oak_lumber")->count);
-        self::assertEqualsWithDelta(100 - $oak->cost * (1 + $oak->costGrowth), $island->get(Currencies::COIN)->toFloat(), 1e-9);
-        self::assertEqualsWithDelta($oak->cost * $oak->costGrowth ** 2, $production->getNextCost($island, $oak)->toFloat(), 1e-9);
+        self::assertEqualsWithDelta(100 - ceil($oak->cost) - ceil($oak->cost * $oak->costGrowth), $island->get(Currencies::COIN)->toFloat(), 1e-9); // whole coins
+        self::assertEqualsWithDelta(ceil($oak->cost * $oak->costGrowth ** 2), $production->getNextCost($island, $oak)->toFloat(), 1e-9);
 
         $island->setNodeLevel("mining", 1);
         $island->add(Currencies::COIN, 1000);

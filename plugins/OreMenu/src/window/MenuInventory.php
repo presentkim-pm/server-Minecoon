@@ -17,6 +17,8 @@ use pocketmine\inventory\SimpleInventory;
 final class MenuInventory extends SimpleInventory{
     /** @var array<int, Closure(MenuSession) : void> slot => action */
     public array $actions = [];
+    /** @var array<int, int> slot => stack id the client has, for the slots MenuWindow::draw sent itself */
+    public array $stackIds = [];
 
     /** @param int $actorId runtime id of the client-side entity the window belongs to */
     public function __construct(public readonly int $actorId){
