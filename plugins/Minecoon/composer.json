@@ -5,16 +5,6 @@
   "license": "MIT",
   "repositories": [
     {
-      "type": "path",
-      "url": "../../libs/big-number",
-      "options": {
-        "symlink": false,
-        "versions": {
-          "presentkim/big-number": "0.1.0"
-        }
-      }
-    },
-    {
       "type": "vcs",
       "url": "https://github.com/presentkim-pm/PhaseWorld"
     }

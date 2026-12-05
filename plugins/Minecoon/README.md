@@ -34,6 +34,6 @@
 - 설정: [config-reader](https://github.com/presentkim-pm/config-reader). 모든 값은 환경 변수(`MINECOON_*`, DB는 `LIBDB_*`)로 덮어쓸 수 있습니다
 - DB: [libdb](https://github.com/presentkim-pm/libdb) (SQLite 기본, MySQL 선택). 테이블 `islands`(순위용 `score`·`owner_name` 포함), `wallets`, `nodes`, `facilities`, 스키마는 `database/Migrations`의 번호 단계
 - 다국어: [libmultilingual](https://github.com/presentkim-pm/libmultilingual). `resources/locale/eng.ini`, `kor.ini`
-- 큰 수: [`libs/big-number`](../../libs/big-number)
+- 큰 수: [presentkim/big-number](https://github.com/presentkim-pm/big-number)
 
 빌드 방법은 저장소 [README](../../README.md#빌드)를 보세요.
